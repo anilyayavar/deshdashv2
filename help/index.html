@@ -174,11 +174,12 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
     <p>Every mode's Data tab offers the same three ways to get state or district data in:</p>
     <ul>
       <li><b>Table</b> — type directly into the grid. This is also where you edit after importing.</li>
-      <li><b>Paste CSV</b> — paste two (or more) columns copied from Excel/Sheets, then click <i>Parse &amp; Load</i>. A header row is detected automatically and skipped.</li>
+      <li><b>Paste CSV</b> — paste two (or more) columns copied from Excel/Sheets, then click <i>Parse &amp; Load</i>, or go straight to <i>Generate</i>. A header row is detected automatically and skipped. If there is more than one value column, you are asked which to use.</li>
       <li><b>Upload CSV</b> — upload a file with any number of columns; you then pick which column holds the state or district name and which column(s) hold your data. Useful when your source file has extra columns you don't need.</li>
     </ul>
     <h3>Name matching</h3>
-    <p>DeshDash recognises full state/UT names (<code>Maharashtra</code>), common 2-letter codes (<code>MH</code>, <code>WB</code>, <code>TN</code>...), and several old/alternate spellings (<code>Orissa</code>&rarr;Odisha, <code>Uttaranchal</code>&rarr;Uttarakhand, etc.). The green/red dot next to each row tells you if that row matched a real state. Whatever you actually type is what shows on the map — e.g. type "Kerala" and it shows "Kerala"; type "Keralam" and it shows "Keralam". Matching still works either way.</p>
+    <p>DeshDash recognises full state/UT names (<code>Maharashtra</code>), letter codes (<code>MH</code>, <code>WB</code>, <code>OR</code>, <code>TS</code>...), 2-digit state codes (<code>27</code>, <code>09</code>), and several old/alternate spellings (<code>Orissa</code>&rarr;Odisha, <code>Uttaranchal</code>&rarr;Uttarakhand, etc.). The green/red dot next to each row tells you if that row matched a real state. Whatever you actually type is what shows on the map — e.g. type "Kerala" and it shows "Kerala"; type "Keralam" and it shows "Keralam". Matching still works either way. The exception is a number code, where the map prints the state's name.</p>
+    <p>Number codes 1 to 36 mean the same state in the GST and LGD lists. 37 and 38 differ. DeshDash reads 37 as Andhra Pradesh and 38 as Ladakh, as GST does, unless your list also contains 28, which marks it as an LGD list where 37 is Ladakh and 38 is Dadra and Nagar Haveli and Daman and Diu. The line under the table says which reading was used. State codes work on the India map only, not inside a state.</p>
     <p>Inside a state, district names work the same way and go further. Every spelling a district has ever officially carried is recognised, so Aurangabad, Osmanabad and Tuticorin all land on the districts now called Chhatrapati Sambhajinagar, Dharashiv and Thoothukudi. Genuine typos are not guessed at. A row that does not match gets a red dot, and the status line after Generate tells you how many rows matched.</p>
 
     <h3>One row per area, aggregate first</h3>
@@ -236,7 +237,7 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
       <div class="feat-card"><b>4 modes, 1 tool</b><span>Univariate, Bivariate, Categorical, and Annotations all share one map, one workflow, and one project file — switch anytime without starting over.</span></div>
       <div class="feat-card"><b>Map vs. tooltip separation</b><span>What's drawn permanently on the map and what shows on hover are controlled independently, in every mode — decluttering never costs you information.</span></div>
       <div class="feat-card"><b>Three data-entry paths</b><span>Type into a table, paste CSV straight from Excel, or upload a file with column mapping — consistently available in every mode.</span></div>
-      <div class="feat-card"><b>Smart name matching</b><span>Full state names, 2-letter codes and historical aliases (Orissa, Uttaranchal, Pondicherry...) all resolve, and for districts every spelling a district has ever officially carried. Your own typed spelling is what actually appears on the map.</span></div>
+      <div class="feat-card"><b>Smart name matching</b><span>Full state names, letter codes, 2-digit state codes and historical aliases (Orissa, Uttaranchal, Pondicherry...) all resolve, and for districts every spelling a district has ever officially carried. Your own typed spelling is what actually appears on the map.</span></div>
       <div class="feat-card"><b>Everything is draggable</b><span>Legend, takeaway box, every label, every annotation note — click and drag directly on the map; the underlying position fields update to match.</span></div>
       <div class="feat-card"><b>Per-area overrides</b><span>Force any individual state's or district's label to external/inline/hidden, nudge its position with dx/dy, or (Annotations) override its fill and border color — without touching the map-wide defaults.</span></div>
       <div class="feat-card"><b>Full project save/load</b><span>One JSON file captures data, every style setting, and every dragged position for all four modes — reopen it later and pick up exactly where you left off.</span></div>
@@ -289,7 +290,7 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
     <h3>Data tab</h3>
     <table class="ctl wide">
       <tr><td>State Data table</td><td>State/UT + Value columns (the first column reads <b>District</b> inside a state), with a green/red dot marking whether each row matched. <b>+ Row</b> adds a blank row; <b>All States</b> pre-fills all 36 states/UTs, or <b>All Districts</b> pre-fills the open state, so you just type values over a complete list; <b>Clear</b> empties the table; <b>Undo</b> reverts the last change; <b>Reset to Sample</b> reloads the built-in demo dataset.</td></tr>
-      <tr><td>Paste CSV</td><td>Paste <code>State,Value</code> pairs (comma or tab separated — works pasted straight from Excel), then <b>Parse &amp; Load</b>. Header row auto-detected and skipped. Numbers with grouping commas like <code>1,00,000</code> parse fine.</td></tr>
+      <tr><td>Paste CSV</td><td>Paste <code>State,Value</code> pairs (comma or tab separated — works pasted straight from Excel), then <b>Parse &amp; Load</b>. Header row, title lines and serial-number columns are recognised and skipped. <code>1,00,000</code>, <code>₹12,500</code>, <code>45%</code> and <code>(300)</code> for minus 300 are all read as numbers. Blank, <code>NA</code> and <code>-</code> mean no data, not zero.</td></tr>
       <tr><td>Upload CSV</td><td>Upload a .csv/.txt file, then choose the <b>State/UT column</b> and <b>Value column</b> from the dropdowns (auto-detected and pre-selected). If the file has several numeric columns, switch <b>Value column</b> anytime to redraw with a different metric — no re-upload needed.</td></tr>
       <tr><td>Value Format</td><td><b>Prefix</b> (e.g. <code>₹</code>) and <b>Suffix</b> (e.g. <code>Cr</code>, <code>%</code>) text; <b>Decimal places</b> (Auto/0/1/2/3); <b>Thousands separator</b> checkbox; <b>Digit grouping</b>, Indian (1,23,45,678, the default) or International (12,345,678). Applies everywhere the value is shown — map label, legend, tooltip.</td></tr>
     </table>
@@ -346,7 +347,7 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
     <h3>Data tab</h3>
     <table class="ctl wide">
       <tr><td>State Data table</td><td>State/UT + <b>Value X</b> + <b>Value Y</b> columns (the table gains the second column automatically in this mode). Same +Row/All States/Clear/Undo/Reset to Sample buttons as Univariate. If you arrive here with no Y data yet, sample Y numbers auto-fill so the map isn't blank — replace them with your own.</td></tr>
-      <tr><td>Paste CSV</td><td>3-column paste: <code>State,X,Y</code>. Header row auto-detected.</td></tr>
+      <tr><td>Paste CSV</td><td>3-column paste: <code>State,X,Y</code>. Header row auto-detected. In comma-separated text, put numbers that contain commas in quotes, <code>"1,25,000"</code>. Pasting from Excel needs no quotes.</td></tr>
       <tr><td>Upload CSV</td><td>Pick <b>State/UT column</b>, <b>Value column (X — first variable)</b>, and <b>Value column (Y — second variable)</b> from three dropdowns.</td></tr>
       <tr><td>Value Format</td><td>Two independent named blocks since X and Y are usually different units: <b>Value X</b> (name field, e.g. "Literacy", plus its own Prefix/Suffix/Decimal places) and <b>Value Y</b> (e.g. "GSDP Growth", same set of fields). <b>Label separator</b> controls how X and Y join when both are shown on the map: New line (stacked), <code>/</code>, <code>,</code>, or <code>|</code>. Thousands separator and Digit grouping are shared.</td></tr>
     </table>
@@ -500,7 +501,10 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
     <h2>Troubleshooting / FAQ</h2>
     <dl class="faq">
       <dt>A state or district isn't matching (red dot / greyed out on the map)</dt>
-      <dd>Check the spelling against the area's actual name, or for states use a recognized 2-letter code. Old names work, Orissa and Uttaranchal for states, and for districts every spelling that has ever been official, Aurangabad, Tuticorin, Bombay and so on. Genuine typos are not guessed at. Fix the text in the name column.</dd>
+      <dd>Check the spelling against the area's actual name, or for states use a letter code or 2-digit state code. Old names work, Orissa and Uttaranchal for states, and for districts every spelling that has ever been official, Aurangabad, Tuticorin, Bombay and so on. Genuine typos are not guessed at. Fix the text in the name column. The names that did not match are listed under the table.</dd>
+
+      <dt>None of my rows match</dt>
+      <dd>Usually the data is for the other level, states pasted while a state's districts are open, or districts pasted on the India map. The status line says so when it can tell. Go to the right map and paste again.</dd>
 
       <dt>The status line says some rows fit the other edition</dt>
       <dd>Your data was built on a different vintage from the one showing. Rajasthan data from 2023 or 2024 has districts that no longer exist, and 2025 data has fewer. Switch the <b>Edition</b> dropdown in the panel to the one named in the message and press Generate again. Nothing was lost, the rows simply had nowhere to land.</dd>
@@ -540,14 +544,14 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
     <h2>About this build</h2>
     <p>DeshDash is one app with four switchable modes for putting India data on a map, at state level or district level. Univariate and Bivariate handle numbers, Categorical handles named groups, and Annotations handles free text. Your data, once entered, carries between modes wherever it makes sense, and each level keeps its own, so you are not starting over when you switch.</p>
     <p style="margin-top:10px">The geometry is built from the Local Government Directory's district boundaries, 785 districts current to 2023, dissolved into 36 states and UTs. It follows the official Indian depiction of Jammu and Kashmir, Ladakh and Arunachal Pradesh. District names carry the current official spellings, with every earlier spelling kept as an alias so older spreadsheets still match. Where more than one reading is defensible, the app offers both as editions rather than choosing for you.</p>
-    <p style="margin-top:10px;font-size:12.5px;color:#6a6f90"><b>Earlier history.</b> Version 1 was state-level only. It grew out of two separate tools, DeshDash for choropleths and LabelDash for free-text notes, and added Bivariate and Categorical. Version 2 added the district level, the editions, official-border geometry, Indian digit grouping and an accessibility pass.</p>
+    <p style="margin-top:10px;font-size:12.5px;color:#6a6f90"><b>Earlier history.</b> Version 1 was state-level only. It grew out of two separate tools, DeshDash for choropleths and LabelDash for free-text notes, and added Bivariate and Categorical. Version 2 added the district level, the editions, official-border geometry, Indian digit grouping and an accessibility pass. Version 2.1 fixed pasting and uploading, added 2-digit state codes, and gave the data area more room on small screens.</p>
 
     <div class="tip"><b>Tip:</b> Save a project file before experimenting with a setting you're not sure about — it's the fastest way back to where you were.</div>
   </div>
 
 </main>
 
-<footer>DeshDash Version 2.0, 10 September 2026.<br>Covers the Univariate, Categorical, Annotations and Bivariate modes at state and district level, with editions where more than one reading is defensible.<br>Feedback and suggestions are welcome at <a href="mailto:anilrini@gmail.com?subject=DeshDash%20feedback">anilrini@gmail.com</a>.</footer>
+<footer>DeshDash Version 2.1, 17 December 2026.<br>Covers the Univariate, Categorical, Annotations and Bivariate modes at state and district level, with editions where more than one reading is defensible.<br>Feedback and suggestions are welcome at <a href="mailto:anilrini@gmail.com?subject=DeshDash%20feedback">anilrini@gmail.com</a>.</footer>
 
 <script>
 document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => {

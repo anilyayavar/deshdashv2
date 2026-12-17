@@ -48,9 +48,13 @@ body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; display: fl
 .viztype-btn:hover { color: #c0c6ea; border-color: #4a4a80; }
 .viztype-btn.active { color: var(--accent-text-on-accent); background: var(--accent); border-color: var(--accent); transition: background 0.25s, border-color 0.25s, color 0.25s; }
 #viztype-notice { margin: 8px 14px 0; padding: 8px 10px; background: #1a1a3a; border: 1px solid var(--accent); border-left-width: 3px; border-radius: 6px; font-size: 11px; color: var(--accent); line-height: 1.5; transition: color 0.25s, border-color 0.25s; }
-#panel-body { flex: 1; overflow-y: auto; overflow-x: hidden; }
-#panel-body::-webkit-scrollbar { width: 4px; }
-#panel-body::-webkit-scrollbar-thumb { background: #3a3a5a; border-radius: 2px; }
+/* Everything between the header and Generate scrolls as one. The data area used
+   to scroll on its own under the level card, which left it 67px on a laptop and
+   hid the paste box completely. */
+#panel-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+#panel-scroll::-webkit-scrollbar { width: 6px; }
+#panel-scroll::-webkit-scrollbar-thumb { background: #3a3a5a; border-radius: 3px; }
+#panel-scroll #tab-bar { position: sticky; top: 0; z-index: 4; }
 .tab-content { display: none; padding: 12px 14px; }
 .tab-content.active { display: block; }
 .sl { font-size: 9.5px; font-weight: 700; color: var(--accent); letter-spacing: 1px; text-transform: uppercase; margin: 14px 0 7px; padding-bottom: 4px; border-bottom: 1px solid #2a2a4a; cursor: pointer; user-select: none; display: flex; align-items: center; justify-content: space-between; }
@@ -215,10 +219,11 @@ input[type=checkbox] { accent-color: var(--accent); width: 14px; height: 14px; c
 
 <div id="panel">
   <div id="panel-header" style="position:relative">
-    <h1>DeshDash <span style="font-size:11px;font-weight:700;color:#8aabff;background:#1a1a3a;border:1px solid #3a4a7a;border-radius:10px;padding:2px 8px;vertical-align:middle;letter-spacing:0.3px">v2.0</span><span id="level-badge">District mode</span></h1>
+    <h1>DeshDash <span style="font-size:11px;font-weight:700;color:#8aabff;background:#1a1a3a;border:1px solid #3a4a7a;border-radius:10px;padding:2px 8px;vertical-align:middle;letter-spacing:0.3px">v2.1</span><span id="level-badge">District mode</span></h1>
     <p>Build state-wise and district-wise choropleth maps of India, with labels, legends and export in one tool</p>
     <a id="btn-help" href="help/index.html" target="_blank" rel="noopener" style="position:absolute;top:14px;right:16px;font-size:11px;font-weight:700;color:#8aabff;text-decoration:none;border:1px solid #3a4a7a;border-radius:12px;padding:4px 11px;background:#1a1a3a">&#10067; Help</a>
   </div>
+  <div id="panel-scroll">
   <div class="data-warn" style="margin:0 14px 8px"><b>&#9888; Needs one row per state, already aggregated.</b> DeshDash plots what you give it — it doesn't sum, average, or merge duplicate rows for you. If your source has multiple rows per area, combine them first. For district-level data, open a state below and plot its districts.</div>
 <style>
 /* The level card is the first decision on the page, so it is styled as a
@@ -390,9 +395,10 @@ body.district-mode #level-badge { display:inline-block; font-size:8.5px; font-we
         <textarea id="csv-txt" rows="9" placeholder="Andhra Pradesh,45000&#10;Bihar,32000&#10;MP,4.2&#10;MH,3.9"></textarea>
         <button class="btn btn-primary btn-sm" id="btn-parse" style="margin-top:6px">Parse &amp; Load</button>
         <div class="exp-desc" style="margin-top:6px;line-height:1.7"><span class="help-q" tabindex="0" role="button" aria-label="Show help">?</span><span class="help-t"><b>Accepted formats:</b> comma-separated <code>State,Value</code> or tab-separated (paste directly from Excel).<br>
-          <b>State names:</b> full names (<i>Maharashtra</i>) or 2-letter codes (<i>MH, MP, WB…</i>).<br>
+          <b>State names:</b> full names (<i>Maharashtra</i>) letter codes (<i>MH, MP, WB…</i>) or 2-digit state codes (<i>27, 09</i>, GST or LGD).<br>
           <b>Header row:</b> auto-detected and skipped.<br>
-          <b>Numbers:</b> commas in numbers are fine — <i>1,00,000</i> or <i>12,500</i> both work.</span></div>
+          <b>Numbers:</b> commas, ₹ and % are fine — <i>1,00,000</i>, <i>₹12,500</i> and <i>45%</i> all work.<br>
+          <b>Extra columns:</b> if there is more than one value column, you are asked which to use.</span></div>
       </div>
 
       <div id="multi-panel" style="display:none">
@@ -510,7 +516,7 @@ body.district-mode #level-badge { display:inline-block; font-size:8.5px; font-we
           <textarea id="ann-csv-txt" rows="9" placeholder="Andhra Pradesh,Example note for this state&#10;Bihar,Another example note"></textarea>
           <button class="btn btn-primary btn-sm" id="btn-ann-parse" style="margin-top:6px">Parse &amp; Load</button>
           <div class="exp-desc" style="margin-top:6px;line-height:1.7"><span class="help-q" tabindex="0" role="button" aria-label="Show help">?</span><span class="help-t"><b>Format:</b> comma-separated <code>State,Note text</code> or tab-separated (paste directly from Excel).<br>
-            <b>State names:</b> full names (<i>Maharashtra</i>) or 2-letter codes (<i>MH, MP, WB…</i>).<br>
+            <b>State names:</b> full names (<i>Maharashtra</i>) letter codes (<i>MH, MP, WB…</i>) or 2-digit state codes (<i>27, 09</i>, GST or LGD).<br>
             <b>Line breaks inside a note:</b> type <code>\n</code> where you want a new line.<br>
             <b>Header row:</b> auto-detected and skipped. <b>Group</b> isn't set by import — add it in the Table view afterward if needed.</span></div>
         </div>
@@ -956,6 +962,7 @@ body.district-mode #level-badge { display:inline-block; font-size:8.5px; font-we
     </div>
 
   </div>
+  </div>
   <div id="gen-bar" style="padding:10px 14px;background:#0f0f1e;border-top:1px solid #2a2a4a">
     <button id="btn-generate">&#x27F3;  Generate / Refresh Map</button>
   </div>
@@ -963,7 +970,7 @@ body.district-mode #level-badge { display:inline-block; font-size:8.5px; font-we
   <div id="app-signature" style="text-align:center;padding:6px 10px;font-size:10px;color:#6a6f90;background:#0f0f1e;border-top:1px solid #2a2a4a">
     Developed by <strong style="color:#8aabff">Anil Kumar Goyal</strong> &middot;
     <a href="https://www.linkedin.com/in/anil-kumar-goyal/" target="_blank" rel="noopener" style="color:#8aabff;text-decoration:none">LinkedIn</a>
-    <div style="margin-top:3px;color:#5a6078">Version 2.0 &middot; 10 September 2026</div>
+    <div style="margin-top:3px;color:#5a6078">Version 2.1 &middot; 17 December 2026</div>
     <div style="margin-top:3px;color:#5a6078">Feedback and suggestions are welcome at
       <a href="mailto:anilrini@gmail.com?subject=DeshDash%20feedback" style="color:#8aabff;text-decoration:none">anilrini@gmail.com</a></div>
   </div>
@@ -1421,7 +1428,37 @@ const ALIASES = {
   'py':'Puducherry','pb':'Punjab','rj':'Rajasthan',
   'sk':'Sikkim','tn':'Tamil Nadu','tg':'Telangana','tr':'Tripura',
   'up':'Uttar Pradesh','uk':'Uttaranchal','wb':'West Bengal',
+  // Other codes in official use: ISO, vehicle registration and GST variants.
+  // 'ut' is left out on purpose, it means Union Territory as often as not.
+  'or':'Orissa','ts':'Telangana','ct':'Chhattisgarh','ua':'Uttaranchal','ad':'Andhra Pradesh',
+  'dn':'Dadra and Nagar Haveli and Daman and Diu','dh':'Dadra and Nagar Haveli and Daman and Diu',
 };
+// Two-digit state codes. 1 to 36 mean the same thing in the GST and LGD lists.
+// 37 and 38 do not, so those two are settled by setCodeScheme().
+const STATE_NUM_CODES = [null,
+  'Jammu and Kashmir','Himachal Pradesh','Punjab','Chandigarh','Uttaranchal','Haryana',
+  'Delhi','Rajasthan','Uttar Pradesh','Bihar','Sikkim','Arunachal Pradesh','Nagaland',
+  'Manipur','Mizoram','Tripura','Meghalaya','Assam','West Bengal','Jharkhand','Orissa',
+  'Chhattisgarh','Madhya Pradesh','Gujarat','Dadra and Nagar Haveli and Daman and Diu',
+  'Dadra and Nagar Haveli and Daman and Diu','Maharashtra','Andhra Pradesh','Karnataka',
+  'Goa','Lakshadweep','Kerala','Tamil Nadu','Puducherry','Andaman and Nicobar Islands',
+  'Telangana'];
+const NUM_37_38 = {
+  gst: { 37:'Andhra Pradesh', 38:'Ladakh' },
+  lgd: { 37:'Ladakh', 38:'Dadra and Nagar Haveli and Daman and Diu' }
+};
+let CODE_SCHEME = 'gst';
+function isNumCode(s) { return /^\d{1,2}$/.test(String(s == null ? '' : s).trim()); }
+function stateFromNumber(s) {
+  if (!isNumCode(s)) return null;
+  const n = parseInt(s, 10);
+  return STATE_NUM_CODES[n] || NUM_37_38[CODE_SCHEME][n] || null;
+}
+// GST moved Andhra Pradesh from 28 to 37, while LGD still uses 28. So a list
+// that contains 28 is read as LGD, and anything else as GST.
+function setCodeScheme(names) {
+  CODE_SCHEME = names.some(function (n) { return isNumCode(n) && parseInt(n, 10) === 28; }) ? 'lgd' : 'gst';
+}
 
 const CUSTOM_GRAD = {low:'#ffffcc', high:'#006837'};
 const CUSTOM_DIV  = {low:'#d73027', mid:'#ffffbf', high:'#4575b4'};
@@ -1810,6 +1847,9 @@ function switchLevel(level, st, edId) {
   if (ub) ub.disabled = true;
   // Read the label while the outgoing level's stateNames is still loaded.
   CUR_STATE_LABEL = (level === 'state' && st) ? displayName(canon(st), st) : null;
+  // ...but "RJ" is a code, and "Districts of RJ" is not a title anyone wants.
+  if (CUR_STATE_LABEL && CUR_STATE_LABEL.length <= 5 && ALIASES[CUR_STATE_LABEL.toLowerCase()])
+    CUR_STATE_LABEL = officialName(st);
   stashStores();
   LEVEL = level;
   CUR_STATE = level === 'state' ? st : null;
@@ -2345,8 +2385,218 @@ function canon(s) {
       if (code) return 'dt:' + code;
     }
   }
+  if (LEVEL === 'india') {
+    const byNumber = stateFromNumber(s);
+    if (byNumber) return byNumber;
+  }
   const lc = s.trim().toLowerCase().replace(/\s+/g,' ');
-  return ALIASES[lc] || s.trim();
+  return ALIASES[lc] || ALIASES[lc.replace(/\./g,'')] || s.trim();
+}
+
+// ── READING PASTED AND UPLOADED TABLES ─────────────────────────────────────
+// One reader for all four import paths (data and annotations, paste and
+// upload). Each used to split lines on commas by itself, so a quoted "1,25,000"
+// came through Upload as 1 with nothing said about it.
+const MAX_IMPORT_ROWS = 5000;
+const HEADING_WORDS = /\b(states?|districts?|uts?|code|name|region|area|value|amount|total|category|note|text|remarks?|s\.?\s*no|sl|sr|serial|year)\b/i;
+const SKIP_COLUMN = /\b(s\.?\s*no|sl|sr|serial|code|lgd|year)\b/i;
+
+function splitDelimited(txt) {
+  txt = String(txt || '').replace(/^﻿/, '').replace(/\r\n?/g, '\n');
+  const lines = txt.split('\n').filter(l => l.trim() && !l.trim().startsWith('#'));
+  if (!lines.length) return { rows: [], delim: ',' };
+  const before = ch => lines.every(l => {
+    const i = l.indexOf(ch), c = l.indexOf(',');
+    return i >= 0 && (c < 0 || i < c);
+  });
+  const delim = lines.some(l => l.includes('\t')) ? '\t' : before(';') ? ';' : before('|') ? '|' : ',';
+  const run = quoting => {
+    const rows = [];
+    let row = [], f = '', q = false;
+    for (let i = 0; i < txt.length; i++) {
+      const ch = txt[i];
+      if (q) {
+        if (ch !== '"') f += ch;
+        else if (txt[i + 1] === '"') { f += '"'; i++; }
+        else q = false;
+      } else if (ch === '#' && !row.length && !f.trim()) {      // comment line
+        while (i + 1 < txt.length && txt[i + 1] !== '\n') i++;
+      } else if (quoting && ch === '"' && !f.trim()) { q = true; f = ''; }
+      else if (ch === delim) { row.push(f); f = ''; }
+      else if (ch === '\n') { row.push(f); rows.push(row); row = []; f = ''; }
+      else f += ch;
+    }
+    row.push(f); rows.push(row);
+    return q ? null : rows;       // an unclosed quote would swallow the rest
+  };
+  const rows = (run(true) || run(false)).map(r => {
+    while (r.length && !r[r.length - 1].trim()) r.pop();
+    return r;
+  }).filter(r => r.length);
+  return { rows, delim };
+}
+
+// '' for blank or "not available", null for something that is not a number.
+function cleanNumber(rawVal) {
+  let s = String(rawVal == null ? '' : rawVal).replace(/[   ]/g, ' ').trim();
+  if (!s || /^(na|n\.a\.?|n\/a|nil|null|none|[-–—]+|\.{2,})$/i.test(s)) return '';
+  let neg = false;
+  const minus = () => { s = s.replace(/^[-−–]\s*/, () => { neg = !neg; return ''; }); };
+  if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1).trim(); }
+  minus();
+  s = s.replace(/^(₹|rs\.?|inr|\$|€|£)\s*/i, '');
+  minus();
+  s = s.replace(/\s*(%|\/-)$/, '').replace(/,(?=\d)/g, '').replace(/^\+/, '');
+  if (!/^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s)) return null;
+  return (neg ? '-' : '') + s;
+}
+
+// Answers "is this an area on the map now showing?" for a whole import.
+function areaMatcher() {
+  const keys = new Set();
+  geoData.features.forEach(f => { const n = geoName(f); keys.add(canon(n)); keys.add(n.toLowerCase()); });
+  return s => {
+    s = String(s || '').trim();
+    return !!s && (keys.has(canon(s)) || keys.has(s.toLowerCase()) ||
+                   (LEVEL === 'india' && !!ALIASES[s.toLowerCase()]));
+  };
+}
+
+// kind is 'number' or 'text', need is how many columns the map type uses.
+function readTable(txt, kind, need) {
+  const { rows, delim } = splitDelimited(txt);
+  const notes = [];
+  if (!rows.length) return null;
+  const isArea = areaMatcher();
+  const filled = r => r.filter(c => c.trim()).length;
+  const named = r => r.some(c => !isNumCode(c) && isArea(c));
+  while (rows.length > 1 && filled(rows[0]) === 1 && !named(rows[0]) && rows.slice(1, 4).some(r => filled(r) > 1)) {
+    notes.push('title line "' + rows.shift().find(c => c.trim()).trim().slice(0, 40) + '" skipped');
+  }
+  const first = rows[0];
+  const words = first.some(c => HEADING_WORDS.test(c));
+  const hasHeader = !named(first) && (words || (kind === 'number'
+    ? !first.some(c => cleanNumber(c))
+    : !(LEVEL === 'india' && stateFromNumber(first[0]))));
+  const body = hasHeader ? rows.slice(1) : rows;
+  if (hasHeader && !words) notes.push('first row read as headings (' + first.map(c => c.trim()).join(', ').slice(0, 60) + ')');
+
+  const longest = body.reduce((m, r) => Math.max(m, r.length), 0);
+  let width = hasHeader ? Math.max(first.length, Math.min(need, longest)) : longest;
+  if (!hasHeader && need === 2 && delim === ',' && longest > 2) {
+    // Kerala,45,000 is one number typed with a separator, not two columns.
+    const grouped = /^\D{0,4}\d{1,3}(,\d{2,3})*,\d{3}(\.\d+)?$/;
+    if (kind === 'text' || body.every(r => r.length <= 2 || grouped.test(r.slice(1).map(c => c.trim()).join(',')))) width = 2;
+  }
+  let joined = '', ragged = 0;
+  const fixed = body.map(r => {
+    if (r.length <= width) return r;
+    if (width === 2) {
+      const tail = r.slice(1).join(delim === ',' ? ',' : ' ');
+      if (kind === 'number' && !joined) joined = tail.trim();
+      return [r[0], tail];
+    }
+    ragged++;
+    return kind === 'number' ? r.slice(0, width).map(c => cleanNumber(c) ? '' : c)
+                             : r.slice(0, width - 1).concat(r.slice(width - 1).join(delim));
+  });
+  if (joined) notes.push('"' + joined + '" read as one number');
+  if (ragged && kind === 'number') notes.push(ragged + ' row(s) have more columns than the headings and were left blank, put numbers that contain commas in quotes');
+
+  const headers = [];
+  for (let i = 0; i < width; i++) {
+    const base = (hasHeader && (first[i] || '').replace(/\s+/g, ' ').trim()) || 'Column ' + (i + 1);
+    let h = base, k = 2;
+    while (headers.includes(h)) h = base + ' (' + (k++) + ')';
+    headers.push(h);
+  }
+  const out = fixed.map(r => {
+    const o = {};
+    headers.forEach((h, i) => { o[h] = (r[i] || '').trim(); });
+    return o;
+  });
+  return { headers, rows: out, notes, doubtful: ragged > 0 || (hasHeader && !words) };
+}
+
+// Which column names the area, and which hold the data. Serial numbers, codes
+// and years are offered last, since they are numbers but never the figures.
+function guessImportColumns(headers, rows, kind) {
+  const isArea = areaMatcher();
+  const some = rows.slice(0, 2000);
+  let nameCol = headers[0], best = 0;
+  headers.forEach(h => {
+    const n = some.filter(r => !isNumCode(r[h]) && isArea(r[h])).length;
+    if (n > best) { best = n; nameCol = h; }
+  });
+  if (!best && LEVEL === 'india') {
+    const allCodes = h => some.every(r => !r[h] || stateFromNumber(r[h])) && some.some(r => r[h]);
+    const byWord = headers.find(h => /state|code|gst|lgd|\but\b/i.test(h) && allCodes(h));
+    const serial = /^\s*s(l|r)?\.?\s*(no|$)|serial/i.test(headers[0]);
+    const pick = byWord || (!serial && allCodes(headers[0]) ? headers[0] : null);
+    if (pick) { nameCol = pick; best = 1; }
+  }
+  const rest = headers.filter(h => h !== nameCol && some.some(r => r[h]));
+  const numeric = h => {
+    const v = some.filter(r => r[h]);
+    return v.filter(r => cleanNumber(r[h])).length > v.length * 0.5;
+  };
+  const wanted = rest.filter(h => !SKIP_COLUMN.test(h) && (kind === 'text' || numeric(h)));
+  const others = rest.filter(h => !wanted.includes(h));
+  return { nameCol, found: best > 0, wanted, valueCols: wanted.concat(others) };
+}
+
+function fillColumnSelect(id, names, value) {
+  const sel = document.getElementById(id);
+  sel.innerHTML = '';
+  names.forEach(n => {
+    const o = document.createElement('option');
+    o.value = n; o.textContent = n;
+    sel.appendChild(o);
+  });
+  if (value !== undefined) sel.value = value;
+}
+
+// Clicking Paste or Upload brings that box to the top of the panel.
+function showImportBox(headingId) {
+  const sc = document.getElementById('panel-scroll'), el = document.getElementById(headingId);
+  const bar = document.getElementById('tab-bar');
+  if (!sc || !el || !bar) return;
+  sc.scrollTop += el.getBoundingClientRect().top - sc.getBoundingClientRect().top - bar.offsetHeight - 4;
+}
+
+// Says why nothing matched when the names plainly belong to the other level.
+function unmatchedHint(names) {
+  if (!names.length) return '';
+  if (LEVEL === 'state') {
+    const isState = n => !!stateFromNumber(n) || !!ALIASES[n.toLowerCase()] ||
+      STATE_LIST.some(s => s.toLowerCase() === n.toLowerCase());
+    if (names.filter(isState).length > names.length / 2)
+      return 'These are states, but this map shows the districts of ' + stateLabel(CUR_STATE) + '. Click "Back to India" first.';
+    return '';
+  }
+  const isDistrict = n => Object.keys(ALIAS_ACTIVE).some(st => ALIAS_ACTIVE[st][aliasKey(n)]);
+  if (names.filter(isDistrict).length > names.length / 2)
+    return 'These look like districts. Click "District-wise map" and open their state first.';
+  return '';
+}
+
+// The line under the table: how many matched, and which did not.
+function matchInfoHTML(matched, total, unmatched, typed, cnCounts) {
+  let h = `${matched} of ${total} ${LEVEL === 'state' ? 'districts' : 'states'} matched`;
+  const warn = t => { h += `<br><span style="color:#e0a840">&#9888; ${escapeHTML(t)}</span>`; };
+  if (unmatched.length) {
+    warn('Not on this map: ' + unmatched.slice(0, 6).join(', ') +
+         (unmatched.length > 6 ? ' and ' + (unmatched.length - 6) + ' more' : ''));
+    const hint = unmatchedHint(unmatched);
+    if (hint) warn(hint);
+  }
+  if (LEVEL === 'india') ['37', '38'].forEach(c => {
+    if (!typed.includes(c)) return;
+    const other = CODE_SCHEME === 'gst' ? 'lgd' : 'gst';
+    warn(`Code ${c} read as ${NUM_37_38[CODE_SCHEME][c]} (${CODE_SCHEME.toUpperCase()} codes). ` +
+         `In ${other.toUpperCase()} codes it is ${NUM_37_38[other][c]}.`);
+  });
+  return h + dupeWarningHTML(cnCounts, stateNames);
 }
 function geoName(f) { return f.properties[nameProp] || ''; }
 function lookupIn(dataObj, f) {
@@ -3744,9 +3994,9 @@ function addRow(state='', val='', val2='') {
   const isCat = VIZ_MODE==='categorical';
   const tr=document.createElement('tr');
   tr.innerHTML=`<td><span class="mdot m-warn"></span></td>
-    <td><input type="text" class="s" placeholder="${areaWord(false)}" aria-label="${areaWord(false)} name" value="${state}" list="st-list" autocomplete="off"></td>
-    <td><input type="${isCat?'text':'number'}" class="v" placeholder="${isCat?'e.g. Rice':'0'}" aria-label="${isCat?'Category':'Value'}" value="${val}"></td>
-    <td class="v2-cell" style="display:${VIZ_MODE==='bivariate'?'':'none'}"><input type="number" class="v2" placeholder="0" aria-label="Value Y" value="${val2}"></td>
+    <td><input type="text" class="s" placeholder="${areaWord(false)}" aria-label="${areaWord(false)} name" value="${escapeHTML(state)}" list="st-list" autocomplete="off"></td>
+    <td><input type="${isCat?'text':'number'}" class="v" placeholder="${isCat?'e.g. Rice':'0'}" aria-label="${isCat?'Category':'Value'}" value="${escapeHTML(val)}"></td>
+    <td class="v2-cell" style="display:${VIZ_MODE==='bivariate'?'':'none'}"><input type="number" class="v2" placeholder="0" aria-label="Value Y" value="${escapeHTML(val2)}"></td>
     <td><button class="del-row">&#215;</button></td>`;
   tr.querySelector('.del-row').onclick=()=>{ pushUndoSnapshot(); tr.remove(); };
   document.getElementById('tbody').appendChild(tr);
@@ -3779,7 +4029,7 @@ function dupeWarningHTML(cnCounts, stateNames) {
   if (!dupes.length) return '';
   const label = dupes.map(([cn,n]) => `${stateNames[cn]||cn} (×${n})`).join(', ');
   const plural = dupes.length>1 ? 's have' : ' has';
-  return `<br><span style="color:#e0a840">&#9888; ${dupes.length} state${plural} multiple rows — only the last is used: ${label}. Aggregate duplicates before pasting.</span>`;
+  return `<br><span style="color:#e0a840">&#9888; ${dupes.length} ${LEVEL === 'state' ? 'district' : 'state'}${plural} multiple rows — only the last is used: ${escapeHTML(label)}. Aggregate duplicates before pasting.</span>`;
 }
 function compileData() {
   userData={};
@@ -3790,7 +4040,9 @@ function compileData() {
   // that no longer has any data.
   stateNames={};
   let matched=0, total=0;
-  const cnCounts={};
+  const cnCounts={}, unmatched=[];
+  const typed=Array.from(document.querySelectorAll('#tbody .s')).map(e=>e.value.trim()).filter(Boolean);
+  setCodeScheme(typed);
   document.querySelectorAll('#tbody tr').forEach(tr=>{
     const sEl=tr.querySelector('.s'), vEl=tr.querySelector('.v'), v2El=tr.querySelector('.v2'), dot=tr.querySelector('.mdot');
     if (!sEl) return;
@@ -3799,7 +4051,8 @@ function compileData() {
     total++;
     const cn=canon(s);
     cnCounts[cn]=(cnCounts[cn]||0)+1;
-    stateNames[cn]=s;
+    // A number code is an input shortcut, the map should still print the name.
+    if (LEVEL !== 'india' || !stateFromNumber(s)) stateNames[cn]=s;
     // Categorical stores the typed category text as-is (a state's "value" is
     // a name like "Rice", not a number) — every other mode parses it numeric.
     userData[cn] = VIZ_MODE==='categorical' ? (v || null) : (v===''?null:parseFloat(v.replace(/,/g,'')));
@@ -3810,16 +4063,16 @@ function compileData() {
     if (dot) {
       const ok=geoData.features.some(f=>canon(geoName(f))===cn||geoName(f).toLowerCase()===s.toLowerCase());
       dot.className='mdot '+(ok?'m-ok':'m-no');
-      if(ok) matched++;
+      if(ok) matched++; else unmatched.push(s);
     }
   });
   const mi=document.getElementById('match-info');
-  if (total>0) mi.innerHTML=`${matched} of ${total} states matched` + dupeWarningHTML(cnCounts, stateNames);
+  if (total>0) mi.innerHTML=matchInfoHTML(matched, total, unmatched, typed, cnCounts);
   mi.classList.toggle('vis', total>0);
   const withVals = VIZ_MODE==='categorical'
     ? Object.values(userData).filter(v=>v!==null&&v!=='').length
     : Object.values(userData).filter(v=>v!==null&&!isNaN(v)).length;
-  return { total, matched, withVals };
+  return { total, matched, withVals, unmatched };
 }
 
 // ── ANNOTATIONS TABLE (Annotations viz type — full LabelDash port) ─────────
@@ -3871,10 +4124,10 @@ let AC = {
 function addAnnotationRow(state='', text='', group='') {
   const tr=document.createElement('tr');
   tr.innerHTML=`<td><span class="mdot m-warn"></span></td>
-    <td><input type="text" class="as" placeholder="${areaWord(false)}" aria-label="${areaWord(false)} name" value="${state}" list="st-list" autocomplete="off"></td>
-    <td><input type="text" class="ag" placeholder="(none)" aria-label="Group" value="${group}" list="ann-grp-list" autocomplete="off"></td>
+    <td><input type="text" class="as" placeholder="${areaWord(false)}" aria-label="${areaWord(false)} name" value="${escapeHTML(state)}" list="st-list" autocomplete="off"></td>
+    <td><input type="text" class="ag" placeholder="(none)" aria-label="Group" value="${escapeHTML(group)}" list="ann-grp-list" autocomplete="off"></td>
     <td style="position:relative">
-      <textarea class="at" rows="2" placeholder="Note text (multi-line ok)" aria-label="Note text">${text}</textarea>
+      <textarea class="at" rows="2" placeholder="Note text (multi-line ok)" aria-label="Note text">${escapeHTML(text)}</textarea>
       <button class="expand-row" title="Expand editor" type="button" style="position:absolute;top:2px;right:2px;width:16px;height:16px;line-height:16px;padding:0;font-size:10px;border:none;border-radius:3px;background:#2a2a4a;color:#8890b8;cursor:pointer">&#10530;</button>
     </td>
     <td><button class="del-row">&#215;</button></td>`;
@@ -3926,60 +4179,17 @@ function seedAnnotationSample() {
 // ── ANNOTATIONS: PASTE CSV / UPLOAD CSV ─────────────────────────────────────
 // Mirrors the numeric State Data table's CSV import exactly, minus Group
 // (never set by either import path — same as the original LabelDash).
-function annParseCSVText(txt) {
-  if (!txt.trim()) return 0;
-  const lines=txt.split('\n').map(l=>l.replace(/\r$/,'')).filter(l=>l.trim()!==''&&!l.trim().startsWith('#'));
-  if (!lines.length) return 0;
-  const delim=lines.some(l=>l.includes('\t')) ? '\t' : ',';
-  const firstState=(lines[0].split(delim)[0]||'').trim().replace(/^"|"$/g,'');
-  const isFirstAState = geoData.features.some(f=>canon(geoName(f))===canon(firstState)) || !!ALIASES[firstState.toLowerCase()];
-  const startIdx = isFirstAState ? 0 : 1;
-  document.getElementById('ann-tbody').innerHTML='';
-  let count=0;
-  lines.slice(startIdx).forEach(line=>{
-    const p=line.split(delim); if(p.length<2) return;
-    const state=p[0].trim().replace(/^"|"$/g,'');
-    const text=p.slice(1).join(delim===',' ? ',' : ' ').trim().replace(/^"|"$/g,'').replace(/\\n/g,'\n');
-    if(state) { addAnnotationRow(state, text); count++; }
-  });
-  return count;
-}
-let annMultiHeaders=[], annMultiRows=[];
-function annParseMultiCSV(txt) {
-  const lines=txt.split('\n').map(l=>l.replace(/\r$/,'')).filter(l=>l.trim()!==''&&!l.trim().startsWith('#'));
-  if (!lines.length) return null;
-  const delim=lines.some(l=>l.includes('\t')) ? '\t' : ',';
-  const headers=lines[0].split(delim).map(h=>h.trim().replace(/^"|"$/g,''));
-  const rows=lines.slice(1).map(line=>{
-    const parts=line.split(delim);
-    const obj={};
-    headers.forEach((h,i)=>{ obj[h]=(parts[i]||'').trim().replace(/^"|"$/g,''); });
-    return obj;
-  });
-  return {headers, rows};
-}
-function annGuessColumns(headers, rows) {
-  let bestStateCol=headers[0], bestScore=-1;
-  headers.forEach(h=>{
-    const matches=rows.filter(r=>{
-      const cn=canon(r[h]);
-      return geoData.features.some(f=>canon(geoName(f))===cn) || ALIASES[String(r[h]).trim().toLowerCase()];
-    }).length;
-    if (matches>bestScore) { bestScore=matches; bestStateCol=h; }
-  });
-  const textCandidates=headers.filter(h=>h!==bestStateCol);
-  return { stateCol: bestStateCol, valueCols: textCandidates.length ? textCandidates : headers.filter(h=>h!==bestStateCol) };
-}
+let annMultiHeaders=[], annMultiRows=[], annMultiPending=false, annLastPasted='';
 function annLoadMultiColumnData() {
   const stateCol=document.getElementById('ann-sel-state-col').value;
   const valueCol=document.getElementById('ann-sel-value-col').value;
   document.getElementById('ann-tbody').innerHTML='';
   let count=0;
   annMultiRows.forEach(r=>{
-    const state=(r[stateCol]||'').trim();
-    const text=(r[valueCol]||'').trim().replace(/\\n/g,'\n');
+    const state=r[stateCol]||'', text=(r[valueCol]||'').replace(/\\n/g,'\n');
     if (state) { addAnnotationRow(state, text); count++; }
   });
+  annMultiPending=false;
   return count;
 }
 function compileAnnotations() {
@@ -3987,7 +4197,9 @@ function compileAnnotations() {
   annotationGroups={};
   stateNames={};  // rebuilt from this table only — see compileData()'s comment
   let matched=0, total=0;
-  const cnCounts={};
+  const cnCounts={}, unmatched=[];
+  const typed=Array.from(document.querySelectorAll('#ann-tbody .as')).map(e=>e.value.trim()).filter(Boolean);
+  setCodeScheme(typed);
   document.querySelectorAll('#ann-tbody tr').forEach(tr=>{
     const sEl=tr.querySelector('.as'), tEl=tr.querySelector('.at'), gEl=tr.querySelector('.ag'), dot=tr.querySelector('.mdot');
     if (!sEl) return;
@@ -3996,26 +4208,27 @@ function compileAnnotations() {
     total++;
     const cn=canon(s);
     cnCounts[cn]=(cnCounts[cn]||0)+1;
-    stateNames[cn]=s;
+    // A number code is an input shortcut, the map should still print the name.
+    if (LEVEL !== 'india' || !stateFromNumber(s)) stateNames[cn]=s;
     annotations[cn]=t;
     annotationGroups[cn]=grp||null;
     if (dot) {
       const ok=geoData.features.some(f=>canon(geoName(f))===cn||geoName(f).toLowerCase()===s.toLowerCase());
       dot.className='mdot '+(ok?'m-ok':'m-no');
-      if(ok) matched++;
+      if(ok) matched++; else unmatched.push(s);
     }
   });
   const mi=document.getElementById('ann-match-info');
   if (mi) {
-    if (total>0) mi.innerHTML=`${matched} of ${total} states matched` + dupeWarningHTML(cnCounts, stateNames);
+    if (total>0) mi.innerHTML=matchInfoHTML(matched, total, unmatched, typed, cnCounts);
     mi.classList.toggle('vis', total>0);
   }
   // Refresh the Group <datalist> so the table's autocomplete offers existing group names.
   let dl=document.getElementById('ann-grp-list');
   if (!dl) { dl=document.createElement('datalist'); dl.id='ann-grp-list'; document.body.appendChild(dl); }
   const groups=[...new Set(Object.values(annotationGroups).filter(Boolean))];
-  dl.innerHTML=groups.map(g=>`<option value="${g}">`).join('');
-  return { total, matched, withText: Object.values(annotations).filter(t=>t&&t.trim()).length };
+  dl.innerHTML=groups.map(g=>`<option value="${escapeHTML(g)}">`).join('');
+  return { total, matched, unmatched, withText: Object.values(annotations).filter(t=>t&&t.trim()).length };
 }
 
 // ── ANNOTATION COLOR RESOLUTION (ported from LabelDash) ─────────────────────
@@ -4831,6 +5044,11 @@ function updateTitles() {
   drawTitleOverlay(d3.select('#map-svg'), W, title, sub, lastTOP, lastLandTopY);
 }
 
+function nothingMatched(r) {
+  if (r.matched > 0 || !r.total) return;
+  setStatus(`None of the ${r.total} names are on this map. ` +
+    (unmatchedHint(r.unmatched) || 'Check the spelling in the first column.'), 'warn');
+}
 function doGenerate() {
   try {
   readCfg();
@@ -4839,6 +5057,7 @@ function doGenerate() {
     if (r.withText===0) { setStatus('No annotation text — add notes to generate map','warn'); return; }
     renderMap();
     setStatus(`Map generated — ${r.withText} ${LEVEL==="state"?"districts":"states"} annotated (${r.matched} matched)`,'ok');
+    nothingMatched(r);
     return;
   }
   const r=compileData();
@@ -4848,6 +5067,7 @@ function doGenerate() {
   }
   renderMap();
   setStatus(`Map generated — ${r.withVals} ${LEVEL==="state"?"districts":"states"} with data (${r.matched} matched)`,'ok');
+  nothingMatched(r);
   checkEditionMismatch();
   } catch(e) {
     const ov=document.getElementById('err-overlay');
@@ -4994,7 +5214,6 @@ function init() {
   }));
 
   // Generate button
-  document.getElementById('btn-generate').addEventListener('click', doGenerate);
 
   // Reverse scale checkbox
   document.getElementById('chk-rev').addEventListener('change', e => {
@@ -5074,179 +5293,55 @@ function init() {
     document.getElementById('ann-csv-panel').style.display='none';
     document.getElementById('ann-multi-panel').style.display='block';
   });
-  document.getElementById('btn-ann-parse').addEventListener('click',()=>{
-    const n=annParseCSVText(document.getElementById('ann-csv-txt').value);
-    document.getElementById('ann-tbl-panel').style.display='';
-    document.getElementById('ann-csv-panel').style.display='none';
-    annRefreshLeaderPanel();
-    setStatus(n ? `${n} rows loaded — click Generate Map` : 'No data found in CSV','ok');
-  });
+  function annShowPanel(which) {
+    document.getElementById('ann-tbl-panel').style.display = which==='tbl' ? '' : 'none';
+    document.getElementById('ann-csv-panel').style.display = which==='csv' ? '' : 'none';
+    document.getElementById('ann-multi-panel').style.display = which==='multi' ? 'block' : 'none';
+  }
+  function annTakeTable(txt, alwaysAsk) {
+    const t=readTable(txt,'text',2);
+    if (!t || !t.rows.length) { setStatus('No rows found, each line needs a name and a note','warn'); return 'failed'; }
+    if (t.headers.length<2) { setStatus('Only one column found, each line needs a name and a note','warn'); return 'failed'; }
+    if (t.rows.length>MAX_IMPORT_ROWS) { setStatus(`${t.rows.length} rows found, DeshDash needs one row per area`,'warn'); return 'failed'; }
+    annMultiHeaders=t.headers; annMultiRows=t.rows;
+    const g=guessImportColumns(t.headers,t.rows,'text');
+    fillColumnSelect('ann-sel-state-col',t.headers,g.nameCol);
+    fillColumnSelect('ann-sel-value-col',t.headers,g.valueCols[0]||t.headers[0]);
+    document.getElementById('ann-multi-map-ui').style.display='';
+    annMultiPending=true;
+    if (alwaysAsk || g.wanted.length>1) {
+      annShowPanel('multi');
+      setStatus(`${t.rows.length} rows, ${t.headers.length} columns found — check the columns, then Load or Generate`,'ok');
+      return 'choose';
+    }
+    const n=annLoadMultiColumnData();
+    clearSampleFlag();
+    annShowPanel('tbl'); annRefreshLeaderPanel();
+    setStatus([`${n} rows loaded — click Generate Map`].concat(t.notes).join('. '), t.doubtful?'warn':'ok');
+    return 'loaded';
+  }
+  function annTakePaste() {
+    const txt=document.getElementById('ann-csv-txt').value;
+    const r=annTakeTable(txt,false);
+    if (r!=='failed') annLastPasted=txt;
+    return r;
+  }
+  document.getElementById('btn-ann-parse').addEventListener('click',annTakePaste);
   document.getElementById('f-ann-multi').addEventListener('change', e=>{
     const file=e.target.files[0]; if(!file) return;
     const r=new FileReader();
-    r.onload=ev=>{
-      const parsed=annParseMultiCSV(ev.target.result);
-      if (!parsed || !parsed.headers.length) { setStatus('Could not read columns from file','warn'); return; }
-      annMultiHeaders=parsed.headers; annMultiRows=parsed.rows;
-      const guess=annGuessColumns(annMultiHeaders, annMultiRows);
-      const stateSel=document.getElementById('ann-sel-state-col');
-      const valSel=document.getElementById('ann-sel-value-col');
-      stateSel.innerHTML=annMultiHeaders.map(h=>`<option value="${h}">${h}</option>`).join('');
-      valSel.innerHTML=annMultiHeaders.map(h=>`<option value="${h}">${h}</option>`).join('');
-      stateSel.value=guess.stateCol;
-      valSel.value=guess.valueCols[0]||annMultiHeaders[0];
-      document.getElementById('ann-multi-map-ui').style.display='';
-      setStatus(`${annMultiRows.length} rows, ${annMultiHeaders.length} columns found — check the column mapping below`,'ok');
-    };
+    r.onload=ev=>annTakeTable(ev.target.result,true);
     r.readAsText(file); e.target.value='';
   });
-  document.getElementById('btn-ann-multi-load').addEventListener('click',()=>{
+  ['ann-sel-state-col','ann-sel-value-col'].forEach(id=>
+    document.getElementById(id).addEventListener('change',()=>{ annMultiPending=true; }));
+  function annLoadChosen() {
     const n=annLoadMultiColumnData();
-    document.getElementById('ann-tbl-panel').style.display='';
-    document.getElementById('ann-multi-panel').style.display='none';
-    annRefreshLeaderPanel();
-    setStatus(n ? `${n} rows loaded — click Generate Map` : 'No matching rows found','ok');
-  });
-
-  // Annotations — expand-editor text modal
-  document.getElementById('ann-text-modal-cancel').addEventListener('click', closeAnnTextModal);
-  document.getElementById('ann-text-modal-save').addEventListener('click', saveAnnTextModal);
-  document.getElementById('ann-text-modal-backdrop').addEventListener('click', e=>{ if (e.target.id==='ann-text-modal-backdrop') closeAnnTextModal(); });
-
-  // Categorical — Data tab: palette, the "Other" grouping threshold, and its color
-  document.getElementById('sel-cat-palette').addEventListener('change', liveRender);
-  document.getElementById('sel-cat-max').addEventListener('change', liveRender);
-  document.getElementById('clr-cat-other').addEventListener('input', liveRender);
-  document.getElementById('sel-cat-legend-layout').addEventListener('change', e=>{
-    document.getElementById('cat-legend-cols-row').style.display = e.target.value==='grid' ? '' : 'none';
-    liveRender();
-  });
-  document.getElementById('sel-cat-legend-cols').addEventListener('change', liveRender);
-  document.getElementById('sel-ann-legend-layout').addEventListener('change', e=>{
-    document.getElementById('ann-legend-cols-row').style.display = e.target.value==='grid' ? '' : 'none';
-    liveRender();
-  });
-  document.getElementById('sel-ann-legend-cols').addEventListener('change', liveRender);
-
-  // Bivariate — Data tab: grid size, names/format, separator
-  document.getElementById('sel-bi-grid').addEventListener('change', liveRender);
-  ['bi-lbl-x','bi-lbl-y','bi-inp-pre-x','bi-inp-suf-x','bi-inp-pre-y','bi-inp-suf-y'].forEach(id=>{
-    document.getElementById(id).addEventListener('input', liveRender);
-  });
-  document.getElementById('bi-lbl-x').addEventListener('input', refreshBiShowValNames);
-  document.getElementById('bi-lbl-y').addEventListener('input', refreshBiShowValNames);
-  ['bi-sel-sep','bi-sel-dec-x','bi-sel-dec-y'].forEach(id=>{
-    document.getElementById(id).addEventListener('change', liveRender);
-  });
-  document.getElementById('bi-chk-show-x').addEventListener('change', liveRender);
-  document.getElementById('bi-chk-show-y').addEventListener('change', liveRender);
-
-  // Bivariate — Style tab: Bivariate Colors (preset + 4 corner pickers)
-  function applyBiPreset(name) {
-    const p = BIVARIATE_PRESETS[name]; if (!p) return;
-    document.getElementById('bi-clr-ll').value = p.ll;
-    document.getElementById('bi-clr-hl').value = p.hl;
-    document.getElementById('bi-clr-lh').value = p.lh;
-    document.getElementById('bi-clr-hh').value = p.hh;
+    annShowPanel('tbl'); annRefreshLeaderPanel();
+    setStatus(n ? `${n} rows loaded — click Generate Map` : 'No matching rows found', n?'ok':'warn');
   }
-  document.getElementById('bi-sel-preset').addEventListener('change', e=>{
-    if (e.target.value!=='custom') applyBiPreset(e.target.value);
-    liveRender();
-  });
-  ['bi-clr-ll','bi-clr-hl','bi-clr-lh','bi-clr-hh'].forEach(id=>{
-    document.getElementById(id).addEventListener('input', ()=>{
-      // Hand-editing a swatch means this is no longer exactly a named preset.
-      document.getElementById('bi-sel-preset').value = 'custom';
-      liveRender();
-    });
-  });
-  document.getElementById('bi-btn-reset-colors').addEventListener('click', ()=>{
-    const preset = document.getElementById('bi-sel-preset').value;
-    applyBiPreset(preset==='custom' ? 'stevens' : preset);
-    liveRender();
-  });
-
-  // Annotations — Style tab: Annotation Fill
-  document.getElementById('ann-sel-color-mode').addEventListener('change',()=>{ updateAnnColorModeVisibility(); liveRender(); });
-  document.getElementById('ann-sel-palette').addEventListener('change', liveRender);
-  document.getElementById('ann-clr-fill').addEventListener('input', liveRender);
-  document.getElementById('ann-clr-nd').addEventListener('input', liveRender);
-  document.getElementById('ann-chk-cat-legend').addEventListener('change', liveRender);
-
-  // Annotations — Labels tab: Text Style
-  document.getElementById('ann-chk-show-onmap').addEventListener('change', liveRender);
-  document.getElementById('ann-chk-sn').addEventListener('change', liveRender);
-  wireRange('ann-rng-nsz','ann-lbl-nsz');
-  wireRange('ann-rng-tsz','ann-lbl-tsz');
-  wireRange('ann-rng-lsp','ann-lbl-lsp');
-  wireRange('ann-rng-wc','ann-lbl-wc');
-  document.getElementById('ann-clr-txt').addEventListener('input', liveRender);
-  document.getElementById('ann-chk-text-match').addEventListener('change', liveRender);
-  wireRange('ann-rng-topa','ann-lbl-topa');
-
-  // Annotations — Labels tab: Leader Lines
-  document.getElementById('ann-chk-ll').addEventListener('change', liveRender);
-  document.getElementById('ann-clr-ll').addEventListener('input', liveRender);
-  wireRange('ann-rng-lt','ann-lbl-lt');
-
-  // Annotations — Labels tab: Label Box
-  document.getElementById('ann-chk-lbg').addEventListener('change', liveRender);
-  document.getElementById('ann-clr-lbg').addEventListener('input', liveRender);
-  wireRange('ann-rng-lbo','ann-lbl-lbo');
-  document.getElementById('ann-clr-lbb').addEventListener('input', liveRender);
-  wireRange('ann-rng-lbw','ann-lbl-lbw');
-  wireRange('ann-rng-pad','ann-lbl-pad');
-  wireRange('ann-rng-radius','ann-lbl-radius');
-
-  // Annotations — Labels tab: Adjust Annotation Position & Color
-  document.getElementById('ann-sel-leader-state').addEventListener('change', annLeaderLoadState);
-  function annApplyOffset() {
-    const sel=document.getElementById('ann-sel-leader-state'); if (!sel.value) return;
-    const cn=canon(sel.value);
-    const off=getAnnOffset(cn);
-    off.dx=parseFloat(document.getElementById('ann-inp-dx').value)||0;
-    off.dy=parseFloat(document.getElementById('ann-inp-dy').value)||0;
-    off.noLine=document.getElementById('ann-chk-noline').checked;
-    off.hidden=document.getElementById('ann-chk-hide').checked;
-    if (mapGenerated) doGenerate();
-  }
-  document.getElementById('ann-inp-dx').addEventListener('input', annApplyOffset);
-  document.getElementById('ann-inp-dy').addEventListener('input', annApplyOffset);
-  document.getElementById('ann-chk-noline').addEventListener('change', annApplyOffset);
-  document.getElementById('ann-chk-hide').addEventListener('change', annApplyOffset);
-  document.getElementById('ann-btn-dx-m').addEventListener('click',()=>{ const el=document.getElementById('ann-inp-dx'); el.value=(parseFloat(el.value)||0)-5; annApplyOffset(); });
-  document.getElementById('ann-btn-dx-p').addEventListener('click',()=>{ const el=document.getElementById('ann-inp-dx'); el.value=(parseFloat(el.value)||0)+5; annApplyOffset(); });
-  document.getElementById('ann-btn-dy-m').addEventListener('click',()=>{ const el=document.getElementById('ann-inp-dy'); el.value=(parseFloat(el.value)||0)-5; annApplyOffset(); });
-  document.getElementById('ann-btn-dy-p').addEventListener('click',()=>{ const el=document.getElementById('ann-inp-dy'); el.value=(parseFloat(el.value)||0)+5; annApplyOffset(); });
-  document.getElementById('ann-clr-ov-fill').addEventListener('input',()=>{
-    const sel=document.getElementById('ann-sel-leader-state'); if (!sel.value) return;
-    const cn=canon(sel.value);
-    annotationColorOverrides[cn]=annotationColorOverrides[cn]||{};
-    annotationColorOverrides[cn].fill=document.getElementById('ann-clr-ov-fill').value;
-    if (mapGenerated) doGenerate();
-  });
-  document.getElementById('ann-btn-ov-fill-reset').addEventListener('click',()=>{
-    const sel=document.getElementById('ann-sel-leader-state'); if (!sel.value) return;
-    const cn=canon(sel.value);
-    if (annotationColorOverrides[cn]) { delete annotationColorOverrides[cn].fill; annPruneOverride(cn); }
-    annLeaderLoadState();
-    if (mapGenerated) doGenerate();
-  });
-  document.getElementById('ann-chk-border-match').addEventListener('change',()=>{
-    const sel=document.getElementById('ann-sel-leader-state'); if (!sel.value) return;
-    const cn=canon(sel.value);
-    const matches=document.getElementById('ann-chk-border-match').checked;
-    annotationColorOverrides[cn]=annotationColorOverrides[cn]||{};
-    annotationColorOverrides[cn].borderMatch = matches ? true : false;
-    annPruneOverride(cn);
-    document.getElementById('ann-clr-ov-border').disabled=matches;
-    if (mapGenerated) doGenerate();
-  });
-  document.getElementById('ann-clr-ov-border').addEventListener('input',()=>{
-    const sel=document.getElementById('ann-sel-leader-state'); if (!sel.value) return;
-    const cn=canon(sel.value);
-    annotationColorOverrides[cn]=annotationColorOverrides[cn]||{};
-    annotationColorOverrides[cn].border=document.getElementById('ann-clr-ov-border').value;
+  document.getElementById('btn-ann-multi-load').addEventListener('click',()=>{
+    annLoadChosen();
     if (mapGenerated) doGenerate();
   });
 
@@ -5268,145 +5363,118 @@ function init() {
     document.getElementById('csv-panel').style.display='none';
     document.getElementById('multi-panel').style.display='block';
   });
-  function parseCSVText(txt) {
-    if (!txt.trim()) return 0;
-    const lines=txt.split('\n').map(l=>l.trim()).filter(l=>l&&!l.startsWith('#'));
-    if (!lines.length) return 0;
-    // Auto-detect delimiter: tab wins if any line contains a tab
-    const delim=lines.some(l=>l.includes('\t')) ? '\t' : ',';
-    // Skip header row by checking whether the FIRST COLUMN looks like a real
-    // state name — not by checking whether the value column is numeric, which
-    // is wrong for Categorical (every value is text there, so that old check
-    // treated every paste's first data row as a header and silently dropped it).
-    const firstP=lines[0].split(delim);
-    const firstState=(firstP[0]||'').trim().replace(/^"|"$/g,'');
-    const looksLikeState = firstState && (
-      geoData.features.some(f=>canon(geoName(f))===canon(firstState)) ||
-      !!ALIASES[firstState.toLowerCase()]
-    );
-    const startIdx = looksLikeState ? 0 : 1;
-    document.getElementById('tbody').innerHTML='';
-    let count=0;
-    const bivariate = VIZ_MODE==='bivariate';
-    lines.slice(startIdx).forEach(line=>{
-      const p=line.split(delim).map(c=>c.trim().replace(/^"|"$/g,'')); if(p.length<2) return;
-      const state=p[0];
-      const cleanNum = s => s.replace(/,(?=\d)/g,'');  // strip thousand separators
-      let val, val2='';
-      if (bivariate) {
-        // Bivariate needs two value columns (state,X,Y) — everything after
-        // column 2 is ignored rather than merged into one garbled number.
-        val = cleanNum(p[1]||'');
-        val2 = p.length>=3 ? cleanNum(p[2]) : '';
-      } else if (VIZ_MODE==='categorical') {
-        // Category text may legitimately contain commas if quoted — rejoin
-        // any extra split columns rather than truncating at the first comma.
-        val = p.slice(1).join(delim===',' ? ',' : ' ');
-      } else {
-        val = cleanNum(p.slice(1).join(delim===',' ? ',' : ' '));
-      }
-      if(state) { addRow(state, val, val2); count++; }
-    });
-    return count;
-  }
+  // ── Paste and Upload share one path: read, guess the columns, and only ask
+  // which to use when there is a real choice (Upload always asks). ──
+  let multiHeaders=[], multiRows=[], multiPending=false, lastPasted='', badValues=0;
+  const importKind = () => VIZ_MODE==='categorical' ? 'text' : 'number';
 
-  document.getElementById('btn-parse').addEventListener('click',()=>{
-    pushUndoSnapshot();
-    const txt=document.getElementById('csv-txt').value;
-    const n=parseCSVText(txt);
-    document.getElementById('tbl-panel').style.display='';
-    document.getElementById('csv-panel').style.display='none';
-    setStatus(n ? `${n} rows loaded — click Generate Map` : 'No data found in CSV','ok');
-  });
-  // ── Upload CSV (any column layout): parse once, let the user pick/switch which
-  // columns are the state name and the value, without re-uploading. ──
-  let multiHeaders=[], multiRows=[];
-
-  function parseMultiCSV(txt) {
-    const lines=txt.split('\n').map(l=>l.replace(/\r$/,'')).filter(l=>l.trim()!==''&&!l.trim().startsWith('#'));
-    if (!lines.length) return null;
-    const delim=lines.some(l=>l.includes('\t')) ? '\t' : ',';
-    const headers=lines[0].split(delim).map(h=>h.trim().replace(/^"|"$/g,''));
-    const rows=lines.slice(1).map(line=>{
-      const parts=line.split(delim);
-      const obj={};
-      headers.forEach((h,i)=>{ obj[h]=(parts[i]||'').trim().replace(/^"|"$/g,''); });
-      return obj;
-    });
-    return {headers, rows};
-  }
-
-  function isNumericStr(s) {
-    if (s===undefined||s==='') return false;
-    return !isNaN(parseFloat(String(s).replace(/,(?=\d)/g,'')));
-  }
-
-  // Guesses the state-name column (most values match a known state) and the
-  // first plausible numeric column, so the dropdowns start pre-selected.
-  function guessColumns(headers, rows) {
-    let bestStateCol=headers[0], bestScore=-1;
-    headers.forEach(h=>{
-      const matches=rows.filter(r=>{
-        const cn=canon(r[h]);
-        return geoData.features.some(f=>canon(geoName(f))===cn) || ALIASES[String(r[h]).trim().toLowerCase()];
-      }).length;
-      if (matches>bestScore) { bestScore=matches; bestStateCol=h; }
-    });
-    const valueCandidates=headers.filter(h=>h!==bestStateCol &&
-      rows.filter(r=>isNumericStr(r[h])).length > rows.length*0.5);
-    return { stateCol: bestStateCol, valueCols: valueCandidates.length ? valueCandidates : headers.filter(h=>h!==bestStateCol) };
+  function showDataPanel(which) {
+    document.getElementById('tbl-panel').style.display = which==='tbl' ? '' : 'none';
+    document.getElementById('csv-panel').style.display = which==='csv' ? 'block' : 'none';
+    document.getElementById('multi-panel').style.display = which==='multi' ? 'block' : 'none';
   }
 
   function loadMultiColumnData() {
     const stateCol=document.getElementById('sel-state-col').value;
     const valueCol=document.getElementById('sel-value-col').value;
     const valueColY=document.getElementById('sel-value-col-y').value;
-    const bivariate = VIZ_MODE==='bivariate';
+    const bivariate = VIZ_MODE==='bivariate', text = importKind()==='text';
     if (bivariate) { lastBiColX=valueCol; lastBiColY=valueColY; }
     document.getElementById('tbody').innerHTML='';
-    let count=0;
+    let count=0; badValues=0;
+    const num = v => { const n=cleanNumber(v); if (n===null) badValues++; return n||''; };
     multiRows.forEach(r=>{
-      const state=(r[stateCol]||'').trim();
-      const rawVal=(r[valueCol]||'').trim();
-      const val=rawVal.replace(/,(?=\d)/g,'');
-      const val2=bivariate ? (r[valueColY]||'').trim().replace(/,(?=\d)/g,'') : '';
-      if (state) { addRow(state, val, val2); count++; }
+      const state=r[stateCol]||'';
+      if (!state) return;
+      addRow(state, text ? (r[valueCol]||'') : num(r[valueCol]), bivariate ? num(r[valueColY]) : '');
+      count++;
     });
+    multiPending=false;
     return count;
   }
+  const badNote = () => badValues ? [`${badValues} value(s) are not numbers and were left blank`] : [];
+
+  function takeTable(txt, alwaysAsk) {
+    const need = VIZ_MODE==='bivariate' ? 3 : 2, kind=importKind();
+    const t=readTable(txt, kind, need);
+    if (!t || !t.rows.length) { setStatus('No rows found, each line needs a name and a value','warn'); return 'failed'; }
+    if (t.headers.length<need) { setStatus(`Only ${t.headers.length} column(s) found, this map type needs ${need}`,'warn'); return 'failed'; }
+    if (t.rows.length>MAX_IMPORT_ROWS) { setStatus(`${t.rows.length} rows found. DeshDash needs one row per state or district, so total them up first`,'warn'); return 'failed'; }
+    multiHeaders=t.headers; multiRows=t.rows;
+    const g=guessImportColumns(t.headers, t.rows, kind);
+    fillColumnSelect('sel-state-col', t.headers, g.nameCol);
+    fillColumnSelect('sel-value-col', t.headers, g.valueCols[0]||t.headers[0]);
+    fillColumnSelect('sel-value-col-y', t.headers, g.valueCols[1]||g.valueCols[0]||t.headers[0]);
+    document.getElementById('multi-map-ui').style.display='';
+    document.getElementById('multi-map-ui-y').style.display = need===3 ? '' : 'none';
+    document.getElementById('lbl-value-col').textContent = need===3 ? 'Value column (X — first variable)' : (kind==='text' ? 'Category column' : 'Value column');
+    multiPending=true;
+    const clear = t.headers.length===need || (g.found && g.wanted.length===need-1);
+    if (alwaysAsk || !clear) {
+      showDataPanel('multi');
+      setStatus([`${t.rows.length} rows, ${t.headers.length} columns found — check the columns, then Load or Generate`].concat(t.notes).join('. '), t.doubtful?'warn':'ok');
+      return 'choose';
+    }
+    pushUndoSnapshot();
+    const n=loadMultiColumnData();
+    clearSampleFlag();
+    showDataPanel('tbl');
+    setStatus([`${n} rows loaded — click Generate Map`].concat(t.notes, badNote()).join('. '), (t.doubtful||badValues)?'warn':'ok');
+    return 'loaded';
+  }
+  function takePaste() {
+    const txt=document.getElementById('csv-txt').value;
+    const r=takeTable(txt,false);
+    if (r!=='failed') lastPasted=txt;
+    return r;
+  }
+  document.getElementById('btn-parse').addEventListener('click',takePaste);
 
   document.getElementById('f-multi').addEventListener('change',e=>{
     const file=e.target.files[0]; if(!file) return;
     const r=new FileReader();
-    r.onload=ev=>{
-      const parsed=parseMultiCSV(ev.target.result);
-      if (!parsed || !parsed.headers.length) { setStatus('Could not read columns from file','warn'); return; }
-      multiHeaders=parsed.headers; multiRows=parsed.rows;
-      const guess=guessColumns(multiHeaders, multiRows);
-      const stateSel=document.getElementById('sel-state-col');
-      const valSel=document.getElementById('sel-value-col');
-      const valSelY=document.getElementById('sel-value-col-y');
-      stateSel.innerHTML=multiHeaders.map(h=>`<option value="${h}">${h}</option>`).join('');
-      valSel.innerHTML=multiHeaders.map(h=>`<option value="${h}">${h}</option>`).join('');
-      valSelY.innerHTML=multiHeaders.map(h=>`<option value="${h}">${h}</option>`).join('');
-      stateSel.value=guess.stateCol;
-      valSel.value=guess.valueCols[0]||multiHeaders[0];
-      valSelY.value=guess.valueCols[1]||guess.valueCols[0]||multiHeaders[0];
-      document.getElementById('multi-map-ui').style.display='';
-      document.getElementById('multi-map-ui-y').style.display = VIZ_MODE==='bivariate' ? '' : 'none';
-      document.getElementById('lbl-value-col').textContent = VIZ_MODE==='bivariate' ? 'Value column (X — first variable)' : 'Value column';
-      setStatus(`${multiRows.length} rows, ${multiHeaders.length} columns found — check the column mapping below`,'ok');
-    };
+    r.onload=ev=>takeTable(ev.target.result,true);
     r.readAsText(file); e.target.value='';
   });
 
-  document.getElementById('btn-multi-load').addEventListener('click',()=>{
+  function loadChosen() {
     pushUndoSnapshot();
     const n=loadMultiColumnData();
-    document.getElementById('tbl-panel').style.display='';
-    document.getElementById('multi-panel').style.display='none';
-    setStatus(n ? `${n} rows loaded — click Generate Map` : 'No matching rows found','ok');
+    showDataPanel('tbl');
+    setStatus([n ? `${n} rows loaded — click Generate Map` : 'No matching rows found'].concat(badNote()).join('. '), (n&&!badValues)?'ok':'warn');
+  }
+  document.getElementById('btn-multi-load').addEventListener('click',loadChosen);
+  document.getElementById('sel-state-col').addEventListener('change',()=>{ multiPending=true; });
+
+  // Generate used to ignore text still sitting in the paste box and redraw the
+  // old table, which looked exactly like the paste not working.
+  document.getElementById('btn-generate').addEventListener('click',()=>{
+    const open = id => getComputedStyle(document.getElementById(id)).display!=='none';
+    const ann = VIZ_MODE==='annotations';
+    const txt = document.getElementById(ann?'ann-csv-txt':'csv-txt').value;
+    const statusEl = document.getElementById('status');
+    let note='';
+    if (open(ann?'ann-csv-panel':'csv-panel') && txt.trim() && txt!==(ann?annLastPasted:lastPasted)) {
+      if ((ann?annTakePaste():takePaste())!=='loaded') return;
+      clearSampleFlag();
+      if (statusEl.classList.contains('warn')) note=statusEl.textContent.replace(/^.*?click Generate Map(\. )?/,'');
+    } else if (open(ann?'ann-multi-panel':'multi-panel') && (ann?annMultiPending:multiPending)) {
+      if (ann) annLoadChosen(); else loadChosen();
+      clearSampleFlag();
+      if (badValues && !ann) note=badNote()[0];
+    }
+    doGenerate();
+    if (note && !statusEl.classList.contains('err')) setStatus(statusEl.textContent+'. '+note,'warn');
   });
+  [['btn-csv','sl-state-data'],['btn-multi','sl-state-data'],['btn-ann-csv','btn-ann-csv'],['btn-ann-multi','btn-ann-csv']].forEach(([b,h])=>{
+    document.getElementById(b).addEventListener('click',()=>showImportBox(h));
+  });
+  // Changing tab while scrolled down starts the new tab at its top.
+  document.querySelectorAll('#tab-bar .tab-btn').forEach(b=>b.addEventListener('click',()=>{
+    const sc=document.getElementById('panel-scroll'), body=document.getElementById('panel-body'), bar=document.getElementById('tab-bar');
+    const top=body.getBoundingClientRect().top-sc.getBoundingClientRect().top-bar.offsetHeight;
+    if (top<0) sc.scrollTop+=top;
+  }));
 
   // Switching a Value column re-populates the table with the new metric(s) and
   // redraws immediately — lets a user flip between multiple data columns in
@@ -5793,16 +5861,16 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
 
 <header>
   <h1>DeshDash — Help &amp; User Guide</h1>
-  <p>One tool, four ways to put India state data on a map</p>
+  <p>One tool, four ways to put India data on a map, by state or by district</p>
 </header>
 
 <div id="tab-bar">
   <button class="tab-btn active" data-tab="getting-started">Getting Started</button>
   <button class="tab-btn" data-tab="highlights">Highlights</button>
   <button class="tab-btn" data-tab="univariate">Univariate</button>
-  <button class="tab-btn" data-tab="bivariate">Bivariate</button>
   <button class="tab-btn" data-tab="categorical">Categorical</button>
   <button class="tab-btn" data-tab="annotations">Annotations</button>
+  <button class="tab-btn" data-tab="bivariate">Bivariate</button>
   <button class="tab-btn" data-tab="best-practices">Best Practices</button>
   <button class="tab-btn" data-tab="reference">Reference</button>
 </div>
@@ -5816,26 +5884,28 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
     <h2>The four modes</h2>
     <p>Every mode shares the same map, the same Data/Style/Labels/Export workflow, and the same export options — they only differ in <b>what kind of data goes on the map</b>. Pick the one that matches your data, not the other way round.</p>
     <div class="card-grid">
-      <div class="mode-card univariate"><b>Univariate</b><span>One number per state (e.g. beneficiary count) &rarr; a single color scale.</span></div>
-      <div class="mode-card bivariate"><b>Bivariate</b><span>Two numbers per state (e.g. Coverage &times; Leakage) &rarr; one combined color grid.</span></div>
-      <div class="mode-card categorical"><b>Categorical</b><span>One category per state (e.g. dominant crop) &rarr; a color per category, not a number.</span></div>
-      <div class="mode-card annotations"><b>Annotations</b><span>Free-text notes per state, not tied to any number at all.</span></div>
+      <div class="mode-card univariate"><b>Univariate</b><span>One number per area (e.g. beneficiary count) &rarr; a single color scale.</span></div>
+      <div class="mode-card categorical"><b>Categorical</b><span>One category per area (e.g. dominant crop) &rarr; a color per category, not a number.</span></div>
+      <div class="mode-card annotations"><b>Annotations</b><span>Free-text notes per area, not tied to any number at all.</span></div>
+      <div class="mode-card bivariate"><b>Bivariate</b><span>Two numbers per area (e.g. Coverage &times; Leakage) &rarr; one combined color grid.</span></div>
     </div>
     <p>Switch modes any time using the colored buttons at the top — you'll always land back on the <b>Data</b> tab, since that's where you'd want to check/re-enter data for the new mode.</p>
 
     <h2>Entering data</h2>
-    <p>Every mode's Data tab offers the same three ways to get state data in:</p>
+    <p>Every mode's Data tab offers the same three ways to get state or district data in:</p>
     <ul>
       <li><b>Table</b> — type directly into the grid. This is also where you edit after importing.</li>
-      <li><b>Paste CSV</b> — paste two (or more) columns copied from Excel/Sheets, then click <i>Parse &amp; Load</i>. A header row is detected automatically and skipped.</li>
-      <li><b>Upload CSV</b> — upload a file with any number of columns; you then pick which column is the state name and which column(s) hold your data. Useful when your source file has extra columns you don't need.</li>
+      <li><b>Paste CSV</b> — paste two (or more) columns copied from Excel/Sheets, then click <i>Parse &amp; Load</i>, or go straight to <i>Generate</i>. A header row is detected automatically and skipped. If there is more than one value column, you are asked which to use.</li>
+      <li><b>Upload CSV</b> — upload a file with any number of columns; you then pick which column holds the state or district name and which column(s) hold your data. Useful when your source file has extra columns you don't need.</li>
     </ul>
-    <h3>State name matching</h3>
-    <p>DeshDash recognises full state/UT names (<code>Maharashtra</code>), common 2-letter codes (<code>MH</code>, <code>WB</code>, <code>TN</code>...), and several old/alternate spellings (<code>Orissa</code>&rarr;Odisha, <code>Uttaranchal</code>&rarr;Uttarakhand, etc.). The green/red dot next to each row tells you if that row matched a real state. Whatever you actually type is what shows on the map — e.g. type "Kerala" and it shows "Kerala"; type "Keralam" and it shows "Keralam". Matching still works either way.</p>
+    <h3>Name matching</h3>
+    <p>DeshDash recognises full state/UT names (<code>Maharashtra</code>), letter codes (<code>MH</code>, <code>WB</code>, <code>OR</code>, <code>TS</code>...), 2-digit state codes (<code>27</code>, <code>09</code>), and several old/alternate spellings (<code>Orissa</code>&rarr;Odisha, <code>Uttaranchal</code>&rarr;Uttarakhand, etc.). The green/red dot next to each row tells you if that row matched a real state. Whatever you actually type is what shows on the map — e.g. type "Kerala" and it shows "Kerala"; type "Keralam" and it shows "Keralam". Matching still works either way. The exception is a number code, where the map prints the state's name.</p>
+    <p>Number codes 1 to 36 mean the same state in the GST and LGD lists. 37 and 38 differ. DeshDash reads 37 as Andhra Pradesh and 38 as Ladakh, as GST does, unless your list also contains 28, which marks it as an LGD list where 37 is Ladakh and 38 is Dadra and Nagar Haveli and Daman and Diu. The line under the table says which reading was used. State codes work on the India map only, not inside a state.</p>
+    <p>Inside a state, district names work the same way and go further. Every spelling a district has ever officially carried is recognised, so Aurangabad, Osmanabad and Tuticorin all land on the districts now called Chhatrapati Sambhajinagar, Dharashiv and Thoothukudi. Genuine typos are not guessed at. A row that does not match gets a red dot, and the status line after Generate tells you how many rows matched.</p>
 
-    <h3>One row per state — aggregate first</h3>
-    <div class="warn"><b>DeshDash plots data, it doesn't analyze it.</b> It draws exactly the rows you give it — one row per state. If two or more rows resolve to the same state, only the <i>last</i> one is used; the others are silently dropped, not summed or averaged.</div>
-    <p>This trips people up most often when pasting <b>raw/disaggregated data</b> straight from a source file — one row per district, per scheme, per beneficiary, per transaction — instead of a state-level summary:</p>
+    <h3>One row per area, aggregate first</h3>
+    <div class="warn"><b>DeshDash plots data, it doesn't analyze it.</b> It draws exactly the rows you give it, one row per area. On the India map that is one row per state. Inside a state it is one row per district. If two or more rows resolve to the same area, only the <i>last</i> one is used; the others are silently dropped, not summed or averaged.</div>
+    <p>This trips people up most often when pasting <b>raw or disaggregated data</b> straight from a source file, one row per scheme, per beneficiary, per transaction, instead of a summary. It also happens when district rows are pasted onto the India map. If your data is by district, open that state with the <b>District-wise map</b> pill and plot it there rather than summing it away.</p>
     <table>
       <tr><th>Wrong — raw rows, state repeated</th><th>Right — aggregated first</th></tr>
       <tr><td><code>Bihar,42</code><br><code>Bihar,58</code><br><code>Bihar,35</code></td><td><code>Bihar,135</code></td></tr>
@@ -5856,6 +5926,20 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
     <h3>The <b>?</b> buttons</h3>
     <p>Small round <b>?</b> buttons sit beside many controls in the panel. Click one for a short note on what that control does and when to use it. A few of them explain things this guide does not repeat, such as why the categorical color limit stops at 8.</p>
 
+    <h2>District maps and editions</h2>
+    <p>Two pills at the top of the panel choose the level. <b>State-wise map</b> is the India map you know. <b>District-wise map</b> opens a chooser, either a small clickable India map or a grid of all states, and picking a state turns the whole panel into a map of that state's districts. Every mode, control and export works the same way there. Each level keeps its own data and labels, so you can build an India map, open a state, and come back without losing either.</p>
+    <ul>
+      <li><b>District names.</b> The map carries the current official names, so Aurangabad in Maharashtra is Chhatrapati Sambhajinagar. Every spelling a district has ever had still matches. Paste a sheet that says Aurangabad, Osmanabad or Tuticorin and the rows land on the right districts. Aurangabad in Bihar is a different district and is untouched, because matching is scoped to the state you have open.</li>
+      <li><b>Editions.</b> A few places have more than one defensible answer, and for those an <b>Edition</b> dropdown appears in the panel. Rajasthan can be shown with its current 41 districts or the 50 it had in 2023 to 2024. Odisha can use its familiar names or the ones notified in June 2026, Kataka for Cuttack and so on. The India map itself can show Ladakh separately or Jammu and Kashmir including Ladakh. Everywhere else there is one edition and no dropdown.</li>
+      <li><b>The edition writes itself into Note</b> so it prints with the map. Edit or delete that text freely. Once you have typed your own note the app stops touching it.</li>
+      <li><b>If your data fits the other edition better</b>, the status bar says so after Generate and tells you which one to switch to. Loading 2023 Rajasthan data onto the 41-district edition, for instance, warns that nine rows fit the 50-district one.</li>
+      <li><b>A freshly opened state comes pre-filled.</b> Every district is listed with a placeholder number so the map draws at once, and an amber banner says so. Type over them, paste your own, or press Clear. The banner goes away the moment the figures stop being placeholders.</li>
+      <li><b>Jammu and Kashmir including Ladakh</b> is more than a change to the India map. In that reading, opening Jammu and Kashmir shows all 24 districts, Leh and Kargil included, and Ladakh drops out of the state list until you switch back.</li>
+      <li><b>Borders.</b> The Border width slider sets the lines between areas. The outer edge of whatever you are mapping, India or a single state, is drawn 1.6 times thicker so it reads as an edge.</li>
+      <li><b>Digit grouping.</b> Numbers group the Indian way by default, 1,23,45,678. The Style tab has a switch for international grouping, 12,345,678.</li>
+      <li><b>Print and Save as PDF.</b> The date, page title, file path and page number that appear at the top and bottom of a printout are added by the browser, not by DeshDash. Turn them off in the print dialog under <i>More settings</i>, then untick <i>Headers and footers</i>.</li>
+    </ul>
+
     <h2>Saving and exporting</h2>
     <p>The <b>Export</b> tab has two different things — don't mix them up:</p>
     <ul>
@@ -5874,9 +5958,9 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
       <div class="feat-card"><b>4 modes, 1 tool</b><span>Univariate, Bivariate, Categorical, and Annotations all share one map, one workflow, and one project file — switch anytime without starting over.</span></div>
       <div class="feat-card"><b>Map vs. tooltip separation</b><span>What's drawn permanently on the map and what shows on hover are controlled independently, in every mode — decluttering never costs you information.</span></div>
       <div class="feat-card"><b>Three data-entry paths</b><span>Type into a table, paste CSV straight from Excel, or upload a file with column mapping — consistently available in every mode.</span></div>
-      <div class="feat-card"><b>Smart state-name matching</b><span>Full names, 2-letter codes, and historical aliases (Orissa, Uttaranchal, Pondicherry...) all resolve correctly, while your own typed spelling is what actually appears on the map.</span></div>
+      <div class="feat-card"><b>Smart name matching</b><span>Full state names, letter codes, 2-digit state codes and historical aliases (Orissa, Uttaranchal, Pondicherry...) all resolve, and for districts every spelling a district has ever officially carried. Your own typed spelling is what actually appears on the map.</span></div>
       <div class="feat-card"><b>Everything is draggable</b><span>Legend, takeaway box, every label, every annotation note — click and drag directly on the map; the underlying position fields update to match.</span></div>
-      <div class="feat-card"><b>Per-state overrides</b><span>Force any individual state's label to external/inline/hidden, nudge its position with dx/dy, or (Annotations) override its fill and border color — without touching the map-wide defaults.</span></div>
+      <div class="feat-card"><b>Per-area overrides</b><span>Force any individual state's or district's label to external/inline/hidden, nudge its position with dx/dy, or (Annotations) override its fill and border color — without touching the map-wide defaults.</span></div>
       <div class="feat-card"><b>Full project save/load</b><span>One JSON file captures data, every style setting, and every dragged position for all four modes — reopen it later and pick up exactly where you left off.</span></div>
       <div class="feat-card"><b>Five export formats</b><span>SVG, high-res PNG, copy-to-clipboard image, a standalone interactive HTML file with working tooltips, and browser print-to-PDF.</span></div>
       <div class="feat-card"><b>Custom color control</b><span>Every palette — sequential, diverging, bivariate corners, categorical, annotation — has a "Custom" option with its own color pickers, not just presets.</span></div>
@@ -5887,6 +5971,9 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
       <div class="feat-card"><b>Annotations rich text</b><span>Notes support <code># heading</code>, <code>- bullet</code>, <code>**bold**</code>, <code>*italic*</code>, and <code>__underline__</code> mini-markdown, an expandable editor for long notes, and optional Group-based coloring.</span></div>
       <div class="feat-card"><b>Collision-avoiding notes</b><span>Annotation boxes that would overlap are automatically nudged apart — vertically first, then sideways if still crowded.</span></div>
       <div class="feat-card"><b>Collapsible control panel</b><span>Hide the entire left panel with the <code>&#9776;</code> button at the top of the screen for a full-width view — useful when presenting or capturing a clean screenshot.</span></div>
+      <div class="feat-card"><b>State and district level</b><span>One pill for the India map, one for any state's districts. Every mode, control and export works identically at both levels, and each level keeps its own data and labels.</span></div>
+      <div class="feat-card"><b>Editions for contested vintages</b><span>Rajasthan at 41 or 50 districts, Odisha's familiar or June 2026 names, and Ladakh separate or within Jammu and Kashmir. The choice prints with the map and is saved in the project.</span></div>
+      <div class="feat-card"><b>Official Indian depiction</b><span>The geometry follows the Survey of India view of Jammu and Kashmir, Ladakh and Arunachal Pradesh, so a map from here is fit for a government report.</span></div>
     </div>
 
     <h2>What's unique to each mode</h2>
@@ -5923,10 +6010,10 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
 
     <h3>Data tab</h3>
     <table class="ctl wide">
-      <tr><td>State Data table</td><td>State/UT + Value columns, with a green/red dot marking whether each row's state matched. <b>+ Row</b> adds a blank row; <b>All States</b> pre-fills all 36 states/UTs so you just type values over a complete list; <b>Clear</b> empties the table; <b>Undo</b> reverts the last change; <b>Reset to Sample</b> reloads the built-in demo dataset.</td></tr>
-      <tr><td>Paste CSV</td><td>Paste <code>State,Value</code> pairs (comma or tab separated — works pasted straight from Excel), then <b>Parse &amp; Load</b>. Header row auto-detected and skipped. Numbers with grouping commas like <code>1,00,000</code> parse fine.</td></tr>
+      <tr><td>State Data table</td><td>State/UT + Value columns (the first column reads <b>District</b> inside a state), with a green/red dot marking whether each row matched. <b>+ Row</b> adds a blank row; <b>All States</b> pre-fills all 36 states/UTs, or <b>All Districts</b> pre-fills the open state, so you just type values over a complete list; <b>Clear</b> empties the table; <b>Undo</b> reverts the last change; <b>Reset to Sample</b> reloads the built-in demo dataset.</td></tr>
+      <tr><td>Paste CSV</td><td>Paste <code>State,Value</code> pairs (comma or tab separated — works pasted straight from Excel), then <b>Parse &amp; Load</b>. Header row, title lines and serial-number columns are recognised and skipped. <code>1,00,000</code>, <code>₹12,500</code>, <code>45%</code> and <code>(300)</code> for minus 300 are all read as numbers. Blank, <code>NA</code> and <code>-</code> mean no data, not zero.</td></tr>
       <tr><td>Upload CSV</td><td>Upload a .csv/.txt file, then choose the <b>State/UT column</b> and <b>Value column</b> from the dropdowns (auto-detected and pre-selected). If the file has several numeric columns, switch <b>Value column</b> anytime to redraw with a different metric — no re-upload needed.</td></tr>
-      <tr><td>Value Format</td><td><b>Prefix</b> (e.g. <code>₹</code>) and <b>Suffix</b> (e.g. <code>Cr</code>, <code>%</code>) text; <b>Decimal places</b> (Auto/0/1/2/3); <b>Thousands separator</b> checkbox. Applies everywhere the value is shown — map label, legend, tooltip.</td></tr>
+      <tr><td>Value Format</td><td><b>Prefix</b> (e.g. <code>₹</code>) and <b>Suffix</b> (e.g. <code>Cr</code>, <code>%</code>) text; <b>Decimal places</b> (Auto/0/1/2/3); <b>Thousands separator</b> checkbox; <b>Digit grouping</b>, Indian (1,23,45,678, the default) or International (12,345,678). Applies everywhere the value is shown — map label, legend, tooltip.</td></tr>
     </table>
 
     <h3>Style tab</h3>
@@ -5938,14 +6025,14 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
       <tr><td>Custom diverging (Low→Mid→High)</td><td>Three color pickers for a custom diverging gradient.</td></tr>
       <tr><td>Scale Range — Auto min/max</td><td>On (default): scale sizes itself to your data automatically. Off: set <b>Min</b>/<b>Max</b> manually — useful for comparing several maps on the same scale, or to stop one outlier from stretching the whole range. When off + Diverging, a <b>Midpoint value</b> slider appears.</td></tr>
       <tr><td>Steps</td><td>Continuous smooth gradient, or a fixed number of discrete color bands (4–8, default 5) — discrete bands are often easier to read at a glance in print.</td></tr>
-      <tr><td>Other Colors</td><td><b>No-data fill</b> for states with missing values; <b>Border color</b>/<b>width</b> between states; <b>Background/ocean color</b>; <b>Background opacity</b> (SVG export only — PNG export is always solid).</td></tr>
+      <tr><td>Other Colors</td><td><b>No-data fill</b> for states with missing values; <b>Border color</b> and <b>width</b> for the lines between areas, with the outer edge of the map drawn 1.6 times thicker; <b>Background/ocean color</b>; <b>Background opacity</b> (SVG export only — PNG export is always solid).</td></tr>
       <tr><td>Legend</td><td><b>Show legend</b> toggle; <b>Position</b> (Center/Left/Right — sets the default drop point); <b>Width</b> as % of map. Draggable on the map regardless of the position setting.</td></tr>
-      <tr><td>Map Takeaway</td><td><b>Show takeaway box</b> toggle reveals a text box (supports <code># </code> heading, <code>- </code> bullet, <code>**bold**</code>, <code>*italic*</code>, <code>__underline__</code>), a corner <b>Position</b> + fine <b>dx/dy</b> offset, <b>Text size/color</b>, and <b>Box fill/border color</b>. One map-wide callout, separate from per-state labels — also draggable.</td></tr>
     </table>
 
     <h3>Labels tab</h3>
     <table class="ctl wide">
-      <tr><td>Map Labels</td><td><b>Title</b>, <b>Subtitle</b>, <b>Title placement</b> (Overlay inside the map, or Above the map with reserved space + a Top padding slider), <b>Source</b>, <b>Note</b> — the text framing around the map.</td></tr>
+      <tr><td>Map Labels</td><td><b>Title</b>, <b>Subtitle</b>, <b>Title placement</b> (Overlay inside the map, or Above the map with reserved space + a Top padding slider), <b>Source</b>, <b>Note</b> — the text framing around the map. When a state has more than one edition, the edition writes itself into Note until you type your own.</td></tr>
+      <tr><td>Map Takeaway</td><td><b>Show takeaway box</b> toggle reveals a text box (supports <code># </code> heading, <code>- </code> bullet, <code>**bold**</code>, <code>*italic*</code>, <code>__underline__</code>), a corner <b>Position</b> + fine <b>dx/dy</b> offset, <b>Text size/color</b>, and <b>Box fill/border color</b>. One map-wide callout, separate from the per-area labels below, and draggable.</td></tr>
       <tr><td>What to Show</td><td><b>Show state name</b>, <b>Show value</b>, <b>Abbreviate name</b> — what's drawn permanently on the map. The hover tooltip always shows full detail regardless of these.</td></tr>
       <tr><td>External Labels</td><td>For small/crowded states that get an outside box + line: <b>Show leader lines</b>, <b>Line color</b>/<b>thickness</b>, <b>Label background box</b> toggle with its own <b>Box fill</b>, <b>Fill opacity</b>, <b>Border color</b>/<b>width</b>, <b>Corner radius</b>; <b>Name size</b>, <b>Value size</b>.</td></tr>
       <tr><td>Inline Labels</td><td>For larger states with text drawn directly on them: <b>Name size</b>, <b>Value size</b>, <b>Auto color (contrast)</b> toggle (picks readable text color per state automatically; turning it off reveals manual <b>Name color</b>/<b>Value color</b> pickers), <b>Opacity</b>.</td></tr>
@@ -5981,20 +6068,20 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
     <h3>Data tab</h3>
     <table class="ctl wide">
       <tr><td>State Data table</td><td>State/UT + <b>Value X</b> + <b>Value Y</b> columns (the table gains the second column automatically in this mode). Same +Row/All States/Clear/Undo/Reset to Sample buttons as Univariate. If you arrive here with no Y data yet, sample Y numbers auto-fill so the map isn't blank — replace them with your own.</td></tr>
-      <tr><td>Paste CSV</td><td>3-column paste: <code>State,X,Y</code>. Header row auto-detected.</td></tr>
+      <tr><td>Paste CSV</td><td>3-column paste: <code>State,X,Y</code>. Header row auto-detected. In comma-separated text, put numbers that contain commas in quotes, <code>"1,25,000"</code>. Pasting from Excel needs no quotes.</td></tr>
       <tr><td>Upload CSV</td><td>Pick <b>State/UT column</b>, <b>Value column (X — first variable)</b>, and <b>Value column (Y — second variable)</b> from three dropdowns.</td></tr>
-      <tr><td>Value Format</td><td>Two independent named blocks since X and Y are usually different units: <b>Value X</b> (name field, e.g. "Literacy", plus its own Prefix/Suffix/Decimal places) and <b>Value Y</b> (e.g. "GSDP Growth", same set of fields). <b>Label separator</b> controls how X and Y join when both are shown on the map: New line (stacked), <code>/</code>, <code>,</code>, or <code>|</code>. Thousands separator checkbox is shared.</td></tr>
+      <tr><td>Value Format</td><td>Two independent named blocks since X and Y are usually different units: <b>Value X</b> (name field, e.g. "Literacy", plus its own Prefix/Suffix/Decimal places) and <b>Value Y</b> (e.g. "GSDP Growth", same set of fields). <b>Label separator</b> controls how X and Y join when both are shown on the map: New line (stacked), <code>/</code>, <code>,</code>, or <code>|</code>. Thousands separator and Digit grouping are shared.</td></tr>
     </table>
 
     <h3>Style tab</h3>
     <table class="ctl wide">
       <tr><td>Bivariate Grid &amp; Colors</td><td><b>Grid size</b> (3×3/4×4/5×5 — how many ranked buckets each variable is split into; more cells means finer distinctions but a busier legend). <b>Palette preset</b>: Stevens Pink-Blue (classic, well-tested bivariate scheme), Teal-Rose, Blue-Orange, or Custom. Four corner pickers — <b>Low X/Low Y</b> (base), <b>High X/Low Y</b>, <b>Low X/High Y</b>, <b>High X/High Y</b> (both high) — a preset fills these; edit any of them afterward to go Custom. <b>Reset to preset default</b> restores the selected preset's original corners.</td></tr>
-      <tr><td>Other Colors / Legend / Map Takeaway</td><td>Same controls as Univariate (see there). <b>Color Scale Type</b> and <b>Scale Range</b> sections are hidden in this mode — Bivariate uses its own grid instead of a single scale.</td></tr>
+      <tr><td>Other Colors / Legend</td><td>Same controls as Univariate (see there). Map Takeaway is in the Labels tab. <b>Color Scale Type</b> and <b>Scale Range</b> sections are hidden in this mode — Bivariate uses its own grid instead of a single scale.</td></tr>
     </table>
 
     <h3>Labels tab</h3>
     <table class="ctl wide">
-      <tr><td>Map Labels</td><td>Same Title/Subtitle/Source/Note controls as Univariate.</td></tr>
+      <tr><td>Map Labels / Map Takeaway</td><td>Same Title, Subtitle, Source, Note and takeaway controls as Univariate.</td></tr>
       <tr><td>What to Show</td><td><b>Show Value X</b> / <b>Show Value Y</b> — two independent toggles (each labeled with your X/Y name), <b>both off by default</b> since two value lines per state gets cluttered fast; state color + name carry the pattern, hover for exact numbers. <b>Abbreviate name</b> also available.</td></tr>
       <tr><td>External Labels / Inline Labels / Adjust Label Position</td><td>Same mechanics as Univariate — see there.</td></tr>
     </table>
@@ -6035,13 +6122,13 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
       <tr><td>Categorical Colors</td><td><b>Palette</b> (Set2 / Dark2 / Paired / Pastel2 — ColorBrewer qualitative sets chosen so adjacent colors stay visually distinct).</td></tr>
       <tr><td>Distinct-color cap</td><td><b>Distinct colors before grouping into "Other"</b> — adjustable from 3 up to 8 (default 7; 8 is the ceiling because each palette only has 8 distinguishable hues). The categories covering the <i>most states</i> get their own color, in that order — not whichever appeared first in your data — so the cap always keeps the categories that matter most to the map.</td></tr>
       <tr><td>"Other" swatch</td><td>Categories beyond the cap are grouped into one gray <b>"Other"</b> swatch, with its own color picker here — useful if a palette's own last color sits too close to the default Other gray to tell apart. The legend's <code>Other (N)</code> label counts <i>states</i>, not how many category names got merged.</td></tr>
-      <tr><td>Other Colors / Legend / Map Takeaway</td><td>Same controls as Univariate — the <b>Legend</b> section additionally gets a <b>Legend layout</b> option here (Categorical only): <b>Horizontal</b> (default, one row), <b>Vertical</b> (one column), or <b>Grid</b> (pick 2/3/4 columns). Horizontal is compact but can run wide with several categories or long names; Vertical/Grid stack entries instead, and any label over ~14 characters wraps to a second line automatically. <b>Color Scale Type</b> and <b>Scale Range</b> are hidden — there's no numeric scale to configure.</td></tr>
+      <tr><td>Other Colors / Legend</td><td>Same controls as Univariate, and Map Takeaway is in the Labels tab. The <b>Legend</b> section additionally gets a <b>Legend layout</b> option here (Categorical only): <b>Horizontal</b> (default, one row), <b>Vertical</b> (one column), or <b>Grid</b> (pick 2/3/4 columns). Horizontal is compact but can run wide with several categories or long names; Vertical/Grid stack entries instead, and any label over ~14 characters wraps to a second line automatically. <b>Color Scale Type</b> and <b>Scale Range</b> are hidden — there's no numeric scale to configure.</td></tr>
     </table>
 
     <h3>Labels tab</h3>
     <table class="ctl wide">
       <tr><td>What to Show</td><td>Same as Univariate, except the "Show value" toggle is relabeled <b>Show category</b>.</td></tr>
-      <tr><td>Map Labels / External Labels / Inline Labels / Adjust Label Position</td><td>Identical mechanics to Univariate — the state simply displays its category text instead of a number.</td></tr>
+      <tr><td>Map Labels / Map Takeaway / External Labels / Inline Labels / Adjust Label Position</td><td>Identical mechanics to Univariate — the state simply displays its category text instead of a number.</td></tr>
     </table>
   </div>
 
@@ -6078,7 +6165,7 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
       <tr><td>Palette</td><td>Set2/Dark2/Paired/Pastel2 (ColorBrewer qualitative), used in Distinct and Categorical modes.</td></tr>
       <tr><td>No-data fill</td><td>Fill color for states with no note.</td></tr>
       <tr><td>Legend</td><td>Hidden in this mode — the "Show group legend on map" toggle above replaces it when using Categorical-by-Group coloring.</td></tr>
-      <tr><td>Other Colors / Map Takeaway</td><td>Same controls as every other mode.</td></tr>
+      <tr><td>Other Colors</td><td>Same controls as every other mode. Map Takeaway is in the Labels tab.</td></tr>
     </table>
 
     <h3>Labels tab</h3>
@@ -6087,6 +6174,7 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
       <tr><td>Annotation Leader Lines</td><td><b>Show leader lines</b>, <b>Line color</b>, <b>Line thickness</b>.</td></tr>
       <tr><td>Annotation Label Box</td><td><b>Label background box</b> toggle, <b>Box fill color</b>, <b>Fill opacity</b>, <b>Border color</b> (fallback, used only where per-state border-matches-color is off), <b>Border width</b>, <b>Padding</b>, <b>Corner radius</b>.</td></tr>
       <tr><td>Adjust Annotation Position &amp; Color</td><td>Pick a <b>State</b>, nudge with <b>dx/dy</b> or drag its note box directly on the map (overlapping boxes auto-shift apart — vertically, then sideways). <b>No leader line (box only)</b>; <b>Hide this state's note on map</b> (still shows on hover); <b>State fill (override)</b> color + Reset button; <b>Label border matches state color</b> checkbox, with a <b>Custom border color</b> picker when unchecked.</td></tr>
+      <tr><td>Map Labels / Map Takeaway</td><td>Title, Subtitle, Source, Note and the takeaway box, the same as every other mode.</td></tr>
       <tr><td>Hidden in this mode</td><td>What to Show / External Labels / Inline Labels / Adjust Label Position (the numeric-mode versions) don't apply here — replaced entirely by the four sections above.</td></tr>
     </table>
     <div class="tip"><b>Formatting inside a note:</b> <code># Heading text</code> at the start of a line for a bold heading, <code>- Bullet text</code> at the start of a line for a bullet point, <code>**bold**</code> for inline bold, <code>*italic*</code> for inline italic, <code>__underline__</code> for inline underline, <code>\n</code> in pasted/uploaded text for a line break.</div>
@@ -6102,6 +6190,8 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
       <li><b>Always check the match-info dots after import.</b> A red/unmatched dot means that state silently has no data on the map — it's easy to miss if you only glance at the map, not the table.</li>
       <li><b>Watch for duplicate spellings resolving to one state</b> (e.g. "Kerala" and "Keralam" in two rows) — only the last one entered is kept; the map won't show an error, it'll just look like one row's data went missing.</li>
       <li><b>Pick the mode to match your data's shape</b>, not the chart you had in mind — one number → Univariate, two numbers → Bivariate, a label → Categorical, prose → Annotations. Forcing the wrong mode (e.g. cramming two numbers into Categorical text) throws away what that mode is built for.</li>
+      <li><b>Check the edition before you export.</b> Rajasthan, Odisha and the India map each have two readings. The edition writes itself into Note so it prints with the map, and the status line warns when your rows fit the other reading better. A map with the wrong vintage looks right and is wrong.</li>
+      <li><b>Open the state rather than summing districts.</b> District data belongs on a district map. Pasting it onto the India map keeps one row per state and throws the rest away.</li>
     </ul>
 
     <h2>Choosing scales and colors</h2>
@@ -6131,11 +6221,23 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
   <div class="panel" id="panel-reference">
     <h2>Troubleshooting / FAQ</h2>
     <dl class="faq">
-      <dt>A state isn't matching (red dot / greyed out on the map)</dt>
-      <dd>Check the spelling against the state's actual name, or use a recognized 2-letter code. Old names like "Orissa" and "Uttaranchal" work too, but genuinely unusual spellings or typos won't auto-match — fix the text in the State/UT column.</dd>
+      <dt>A state or district isn't matching (red dot / greyed out on the map)</dt>
+      <dd>Check the spelling against the area's actual name, or for states use a letter code or 2-digit state code. Old names work, Orissa and Uttaranchal for states, and for districts every spelling that has ever been official, Aurangabad, Tuticorin, Bombay and so on. Genuine typos are not guessed at. Fix the text in the name column. The names that did not match are listed under the table.</dd>
+
+      <dt>None of my rows match</dt>
+      <dd>Usually the data is for the other level, states pasted while a state's districts are open, or districts pasted on the India map. The status line says so when it can tell. Go to the right map and paste again.</dd>
+
+      <dt>The status line says some rows fit the other edition</dt>
+      <dd>Your data was built on a different vintage from the one showing. Rajasthan data from 2023 or 2024 has districts that no longer exist, and 2025 data has fewer. Switch the <b>Edition</b> dropdown in the panel to the one named in the message and press Generate again. Nothing was lost, the rows simply had nowhere to land.</dd>
+
+      <dt>Rajasthan shows 41 districts but I expected 50</dt>
+      <dd>Nine districts created in 2023 were dissolved at the end of 2024, so the current edition has 41. Choose the 2023 to 2024 edition to see all 50. Anoopgarh's area is returned to Sri Ganganagar in the current edition, which is an approximation, since no source records how it was split.</dd>
+
+      <dt>Ladakh is missing from the state list</dt>
+      <dd>The India edition is set to Jammu and Kashmir including Ladakh. Switch it back to Ladakh separate in the Edition dropdown on the India map.</dd>
 
       <dt>Two rows show the same state twice, or my totals look too low</dt>
-      <dd>Two rows resolving to the same state — whether two spellings (e.g. "Kerala" and "Keralam") or genuine duplicate/raw rows (e.g. district-level data not yet aggregated) — only keep the <i>last</i> one; the rest are silently dropped, not summed. DeshDash now flags this automatically: check the amber warning under the State Data table after loading data. See "One row per state — aggregate first" above for the fix.</dd>
+      <dd>Two rows resolving to the same area, whether two spellings (e.g. "Kerala" and "Keralam") or genuine duplicate rows, only keep the <i>last</i> one; the rest are silently dropped, not summed. DeshDash flags this automatically, so check the amber warning under the data table after loading. If the duplicates are district rows pasted onto the India map, open that state instead and plot them there. See "One row per area, aggregate first" above.</dd>
 
       <dt>The map looks too cluttered</dt>
       <dd>Turn off name/value/note display for individual states (see "Two ideas that apply in every mode" under Getting Started), or reduce what's shown by default in the Labels tab — you never lose the data, it's always on hover.</dd>
@@ -6153,7 +6255,7 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
     <h2>Export formats explained</h2>
     <table>
       <tr><th>Format</th><th>Best for</th></tr>
-      <tr><td>SVG</td><td>Further editing in Illustrator/Inkscape; infinitely scalable, small file size.</td></tr>
+      <tr><td>SVG</td><td>Further editing in Illustrator/Inkscape; infinitely scalable. A full-detail India or large-state map runs to a few MB, since it carries every boundary vertex.</td></tr>
       <tr><td>PNG (2&times;)</td><td>Dropping straight into a report or slide deck; high-resolution raster.</td></tr>
       <tr><td>Copy Image to Clipboard</td><td>Pasting directly into Word/PowerPoint/chat without saving a file first.</td></tr>
       <tr><td>Interactive HTML</td><td>Sharing a standalone file where hovering states still shows the tooltip, viewable in any browser, no app needed.</td></tr>
@@ -6161,15 +6263,16 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
     </table>
 
     <h2>About this build</h2>
-    <p>DeshDash is one app with four switchable modes for putting India state data on a map. Univariate and Bivariate handle numbers, Categorical handles named groups, and Annotations handles free text. Your data, once entered, carries between modes wherever it makes sense, so you are not starting over each time you switch.</p>
-    <p style="margin-top:10px;font-size:12.5px;color:#6a6f90"><b>Earlier history.</b> This unified build replaces two separate tools, DeshDash for choropleths and LabelDash for free-text notes. Bivariate and Categorical are new modes that neither of them had.</p>
+    <p>DeshDash is one app with four switchable modes for putting India data on a map, at state level or district level. Univariate and Bivariate handle numbers, Categorical handles named groups, and Annotations handles free text. Your data, once entered, carries between modes wherever it makes sense, and each level keeps its own, so you are not starting over when you switch.</p>
+    <p style="margin-top:10px">The geometry is built from the Local Government Directory's district boundaries, 785 districts current to 2023, dissolved into 36 states and UTs. It follows the official Indian depiction of Jammu and Kashmir, Ladakh and Arunachal Pradesh. District names carry the current official spellings, with every earlier spelling kept as an alias so older spreadsheets still match. Where more than one reading is defensible, the app offers both as editions rather than choosing for you.</p>
+    <p style="margin-top:10px;font-size:12.5px;color:#6a6f90"><b>Earlier history.</b> Version 1 was state-level only. It grew out of two separate tools, DeshDash for choropleths and LabelDash for free-text notes, and added Bivariate and Categorical. Version 2 added the district level, the editions, official-border geometry, Indian digit grouping and an accessibility pass. Version 2.1 fixed pasting and uploading, added 2-digit state codes, and gave the data area more room on small screens.</p>
 
     <div class="tip"><b>Tip:</b> Save a project file before experimenting with a setting you're not sure about — it's the fastest way back to where you were.</div>
   </div>
 
 </main>
 
-<footer>DeshDash Version 1.0, 20 August 2026.<br>Covers the unified app's Univariate, Bivariate, Categorical and Annotations modes.</footer>
+<footer>DeshDash Version 2.1, 17 December 2026.<br>Covers the Univariate, Categorical, Annotations and Bivariate modes at state and district level, with editions where more than one reading is defensible.<br>Feedback and suggestions are welcome at <a href="mailto:anilrini@gmail.com?subject=DeshDash%20feedback">anilrini@gmail.com</a>.</footer>
 
 <script>
 document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => {
@@ -6276,7 +6379,7 @@ document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', (
     const el = document.getElementById(id);
     if (el) el.addEventListener('input', clearSampleFlag);
   });
-  ['btn-clr', 'btn-parse', 'btn-multi-load', 'btn-ann-clr', 'btn-ann-parse', 'btn-ann-multi-load']
+  ['btn-clr', 'btn-multi-load', 'btn-ann-clr', 'btn-ann-multi-load']
     .forEach(function (id) {
       const b = document.getElementById(id);
       if (b) b.addEventListener('click', clearSampleFlag);
