@@ -219,7 +219,7 @@ input[type=checkbox] { accent-color: var(--accent); width: 14px; height: 14px; c
 
 <div id="panel">
   <div id="panel-header" style="position:relative">
-    <h1>DeshDash <span style="font-size:11px;font-weight:700;color:#8aabff;background:#1a1a3a;border:1px solid #3a4a7a;border-radius:10px;padding:2px 8px;vertical-align:middle;letter-spacing:0.3px">v2.1</span><span id="level-badge">District mode</span></h1>
+    <h1>DeshDash <span style="font-size:11px;font-weight:700;color:#8aabff;background:#1a1a3a;border:1px solid #3a4a7a;border-radius:10px;padding:2px 8px;vertical-align:middle;letter-spacing:0.3px">v2.1.1</span><span id="level-badge">District mode</span></h1>
     <p>Build state-wise and district-wise choropleth maps of India, with labels, legends and export in one tool</p>
     <a id="btn-help" href="help/index.html" target="_blank" rel="noopener" style="position:absolute;top:14px;right:16px;font-size:11px;font-weight:700;color:#8aabff;text-decoration:none;border:1px solid #3a4a7a;border-radius:12px;padding:4px 11px;background:#1a1a3a">&#10067; Help</a>
   </div>
@@ -327,7 +327,7 @@ body.district-mode #level-badge { display:inline-block; font-size:8.5px; font-we
   </div>
   <div id="level-pills">
     <button class="lvl-pill active" data-lvl="india" type="button">State-wise map</button>
-    <button class="lvl-pill" data-lvl="district" type="button">District-wise map</button>
+    <button class="lvl-pill" data-lvl="state" type="button">District-wise map</button>
   </div>
   <div id="edition-row" style="display:none">
     <span id="edition-lab">Edition</span>
@@ -774,6 +774,7 @@ body.district-mode #level-badge { display:inline-block; font-size:8.5px; font-we
       <div class="sl" id="sl-what-to-show">What to Show</div>
       <div class="exp-desc" style="margin-bottom:6px"><span class="help-q" tabindex="0" role="button" aria-label="Show help">?</span><span class="help-t">These control what's permanently drawn <b>on the map</b>. Hovering a state always shows its full detail in a tooltip regardless of these — turn things off here to keep the map clean without losing any information.</span></div>
       <div class="tr"><span>Show state name</span><input type="checkbox" id="chk-sn" checked></div>
+      <div class="tr" id="rg-names-row" style="display:none"><span>State names when district labels are off</span><input type="checkbox" id="chk-rg-names" checked></div>
       <div id="show-val-single"><div class="tr"><span id="show-val-single-label">Show value</span><input type="checkbox" id="chk-sv" checked></div></div>
       <div id="show-val-bivariate" style="display:none">
         <div class="tr"><span>Show Value X <span id="show-val-x-name" style="color:#5ac8c8"></span></span><input type="checkbox" id="bi-chk-show-x"></div>
@@ -970,7 +971,7 @@ body.district-mode #level-badge { display:inline-block; font-size:8.5px; font-we
   <div id="app-signature" style="text-align:center;padding:6px 10px;font-size:10px;color:#6a6f90;background:#0f0f1e;border-top:1px solid #2a2a4a">
     Developed by <strong style="color:#8aabff">Anil Kumar Goyal</strong> &middot;
     <a href="https://www.linkedin.com/in/anil-kumar-goyal/" target="_blank" rel="noopener" style="color:#8aabff;text-decoration:none">LinkedIn</a>
-    <div style="margin-top:3px;color:#5a6078">Version 2.1 &middot; 17 December 2026</div>
+    <div style="margin-top:3px;color:#5a6078">Version 2.1.1 &middot; 17 December 2026</div>
     <div style="margin-top:3px;color:#5a6078">Feedback and suggestions are welcome at
       <a href="mailto:anilrini@gmail.com?subject=DeshDash%20feedback" style="color:#8aabff;text-decoration:none">anilrini@gmail.com</a></div>
   </div>
@@ -1125,19 +1126,19 @@ let CUR_EDITION = null;   // edition id for the state currently open
 // At India level the choice is about the country, at state level about that
 // state, so one accessor answers for whichever is showing.
 function editionsFor(st) {
-  if (LEVEL === 'india') return INDIA_EDITIONS;
-  return DISTRICT_EDITIONS[st] || null;
+  if (st) return DISTRICT_EDITIONS[st] || null;
+  return LEVEL === 'india' ? INDIA_EDITIONS : null;
 }
 
 function defaultEdition(st) {
-  const eds = (LEVEL === 'india') ? INDIA_EDITIONS : (DISTRICT_EDITIONS[st] || null);
+  const eds = editionsFor(st);
   if (!eds) return null;
   const d = eds.find(function(e){ return e.default; });
   return (d || eds[0]).id;
 }
 
 function editionFor(st, id) {
-  const eds = (LEVEL === 'india') ? INDIA_EDITIONS : (DISTRICT_EDITIONS[st] || null);
+  const eds = editionsFor(st);
   if (!eds) return null;
   return eds.find(function(e){ return e.id === id; }) || eds.find(function(e){ return e.default; }) || eds[0];
 }
@@ -1159,8 +1160,9 @@ function aliasKey(s) {
 // India level the view is the whole object. Inside a state it is that state's
 // districts, so the state's own edge counts as exterior and gets the weight.
 function borderMeshes() {
+  if (LEVEL === 'region' && REGION.by === 'district') return regionMeshes();
   let objName, keyOf;
-  if (LEVEL === 'india') {
+  if (!byDistrict()) {
     objName = INDIA_EDITION === 'jk_ladakh' ? 'states_jk35' : 'states';
     keyOf = function (g) { return g.properties.NAME_1; };
   } else {
@@ -1178,6 +1180,32 @@ function borderMeshes() {
     exterior: topojson.mesh(GEO_TOPO, obj, function (a, b) {
       return a === b ? inSet(a) : (inSet(a) !== inSet(b));
     })
+  };
+}
+
+// A region can mix the two district layers, when Rajasthan's 41 sit beside its
+// neighbours' districts. Both layers share one set of arcs, so the members can
+// be put in one collection and meshed together. Three weights come out: between
+// districts, between states, and around the outside.
+function regionMeshes() {
+  const codes = new Set(geoData.features.map(function (f) { return f.properties.dt_code; }));
+  const raj = editionFor('Rajasthan', REGION.eds['Rajasthan']);
+  const use41 = !!(raj && raj.layer === 'districts_raj41');
+  const merged = INDIA_EDITION === 'jk_ladakh';
+  const own = function (g) {
+    return merged && g.properties.ST_NM === 'Ladakh' ? 'Jammu and Kashmir' : g.properties.ST_NM;
+  };
+  const geoms = GEO_TOPO.objects.districts.geometries.filter(function (g) {
+    return codes.has(g.properties.dt_code) && !(use41 && g.properties.ST_NM === 'Rajasthan');
+  });
+  if (use41) GEO_TOPO.objects.districts_raj41.geometries.forEach(function (g) {
+    if (codes.has(g.properties.dt_code)) geoms.push(g);
+  });
+  const obj = { type: 'GeometryCollection', geometries: geoms };
+  return {
+    interior: topojson.mesh(GEO_TOPO, obj, function (a, b) { return a !== b && own(a) === own(b); }),
+    states:   topojson.mesh(GEO_TOPO, obj, function (a, b) { return a !== b && own(a) !== own(b); }),
+    exterior: topojson.mesh(GEO_TOPO, obj, function (a, b) { return a === b; })
   };
 }
 
@@ -1546,14 +1574,25 @@ let geoData = INDIA_GEO;
 // geoData is the single source of truth for what gets drawn, and renderMap()
 // re-fits the projection to whatever it holds, so switching level is mostly a
 // matter of swapping it and re-pointing the per-feature data stores.
-let pickerArmed = false; // district chooser open, before a state is picked
-let LEVEL = 'india';     // 'india' | 'state'
+let pickerMode = null;   // which chooser is open: 'region', 'state' or null
+let LEVEL = 'india';     // 'india' | 'region' | 'state'
+// { name, states:[geo names], by:'state'|'district', eds:{state: edition id} }
+let REGION = null;
+let RETURN_REGION = null; // where Back goes after opening a state from a region
+// Are the areas on the map districts, whichever level they came from?
+function byDistrict() {
+  return LEVEL === 'state' || (LEVEL === 'region' && REGION.by === 'district');
+}
+function areaPlural() { return byDistrict() ? 'districts' : 'states'; }
 let CUR_STATE = null;    // geo name of the drilled-in state, e.g. 'Orissa'
 
 // Each level keeps its own data, labels and label-position edits, so drilling
 // into a state and coming back does not lose the India-level map.
 const LEVEL_STASH = {};
-function levelKey() { return LEVEL === 'india' ? '@india' : '@st:' + CUR_STATE; }
+function regionKey(r) { return '@rg:' + r.by + ':' + r.states.slice().sort().join('|'); }
+function levelKey() {
+  return LEVEL === 'india' ? '@india' : LEVEL === 'region' ? regionKey(REGION) : '@st:' + CUR_STATE;
+}
 
 // Every store keyed by canon(area name) has to travel with its level. Miss one
 // and a district's note or colour reappears on the India map, which is what the
@@ -1595,6 +1634,16 @@ function blankAreaStores() {
   return o;
 }
 
+function snapshotNotes() {
+  return Array.from(document.querySelectorAll('#ann-tbody tr')).map(function (tr) {
+    return {
+      state: tr.querySelector('.as') ? tr.querySelector('.as').value : '',
+      text: tr.querySelector('.at') ? tr.querySelector('.at').value : '',
+      group: tr.querySelector('.ag') ? tr.querySelector('.ag').value : ''
+    };
+  });
+}
+
 function stashStores() {
   const cur = readAreaStores();
   const areas = {};
@@ -1610,20 +1659,16 @@ function stashStores() {
     // userData is only populated by Generate, so a level switch made before
     // pressing it used to lose everything already typed into the grid.
     tableRows: snapshotTableState().rows,
-    annRows: Array.from(document.querySelectorAll('#ann-tbody tr')).map(function (tr) {
-      return {
-        state: tr.querySelector('.as') ? tr.querySelector('.as').value : '',
-        text: tr.querySelector('.at') ? tr.querySelector('.at').value : '',
-        group: tr.querySelector('.ag') ? tr.querySelector('.ag').value : ''
-      };
-    }),
+    annRows: snapshotNotes(),
+    kind: figureKind(VIZ_MODE),
     areas: areas,
     modeOverride: JSON.parse(JSON.stringify(MODE_OVERRIDE)),
     leaders: JSON.parse(JSON.stringify(LEADERS)),
     legendDrag: JSON.parse(JSON.stringify(legendDrag)),
     texts: texts,
     conf: conf,
-    sample: sampleDataActive
+    sample: sampleDataActive,
+    sampleNotes: sampleNotesActive
   };
 }
 
@@ -1645,6 +1690,7 @@ function restoreStores() {
     if (el) el.value = '';
   });
   sampleDataActive = false;
+  sampleNotesActive = false;
 
   if (s) {
     writeAreaStores(s.areas);
@@ -1657,10 +1703,9 @@ function restoreStores() {
     });
     Object.keys(s.conf).forEach(k => { C[k] = s.conf[k]; });
     sampleDataActive = !!s.sample;
-  } else if (LEVEL === 'india') {
-    Object.assign(LEADERS, JSON.parse(JSON.stringify(LEADERS_DEFAULT)));
+    sampleNotesActive = !!s.sampleNotes;
   } else {
-    Object.assign(LEADERS, autoLeadersFor(CUR_STATE));
+    Object.assign(LEADERS, defaultLeaders());
   }
   syncTakeawayControls();
 }
@@ -1680,6 +1725,11 @@ function syncTakeawayControls() {
   if (dx) dx.value = C.takeawayDx || 0;
   if (dy) dy.value = C.takeawayDy || 0;
   if (opts) opts.style.display = C.showTakeaway ? '' : 'none';
+}
+
+function defaultLeaders() {
+  return LEVEL === 'india' ? JSON.parse(JSON.stringify(LEADERS_DEFAULT))
+       : LEVEL === 'region' ? autoLeadersForRegion() : autoLeadersFor(CUR_STATE);
 }
 
 // There is no hand-curated leader table for 785 districts, so the first time a
@@ -1741,13 +1791,18 @@ function rebuildDataTable() {
   // are different: carrying 41 sample rows into the 50-district edition would
   // leave nine districts blank for no reason, so those are reseeded instead.
   const savedIsSample = !!(saved && saved.sample);
+  const kind = figureKind(VIZ_MODE);
+  if (saved && saved.kind !== kind && (hasParked(kind) || (!savedIsSample && saved.tableRows.length))) {
+    swapFigures(saved.kind, kind, saved.tableRows, savedIsSample);
+    return;
+  }
   if (saved && saved.tableRows && saved.tableRows.length && !savedIsSample) {
     saved.tableRows.forEach(r => addRow(r.state, r.val, r.val2 || ''));
     return;
   }
   const keys = Object.keys(userData);
   if (keys.length && !savedIsSample) {
-    keys.forEach(cn => addRow(stateNames[cn] || cn, userData[cn]));
+    keys.forEach(cn => addRow(displayName(cn, cn), userData[cn]));
     return;
   }
   // First time into a state, seed one row per district. The names save the user
@@ -1777,16 +1832,17 @@ function rebuildDataTable() {
 }
 
 function syncLevelUI() {
-  const inState = LEVEL === 'state';
-  const disp = inState ? stateLabel(CUR_STATE) : '';
-  document.body.classList.toggle('district-mode', inState);
+  const inState = LEVEL === 'state', inRegion = LEVEL === 'region', dist = byDistrict();
+  const disp = inState ? stateLabel(CUR_STATE) : inRegion ? REGION.name : '';
+  const by = dist ? 'district' : 'state';
+  document.body.classList.toggle('district-mode', dist);
   const now = document.getElementById('level-now');
-  if (now) now.textContent = inState ? (disp + ', by district') : 'All of India, by state';
-  document.getElementById('crumb-india').classList.toggle('dim', inState);
-  document.getElementById('crumb-sep').style.display = inState ? '' : 'none';
+  if (now) now.textContent = (disp || 'All of India') + ', by ' + by;
+  document.getElementById('crumb-india').classList.toggle('dim', LEVEL !== 'india');
+  document.getElementById('crumb-sep').style.display = disp ? '' : 'none';
   const cs = document.getElementById('crumb-state');
-  cs.style.display = inState ? '' : 'none';
-  cs.textContent = inState ? (disp + ', districts') : '';
+  cs.style.display = disp ? '' : 'none';
+  cs.textContent = disp ? (disp + ', ' + areaPlural()) : '';
   const ci = document.getElementById('crumb-icon');
   if (ci) {
     ci.innerHTML = '';
@@ -1794,25 +1850,28 @@ function syncLevelUI() {
     if (g) { ci.appendChild(g); ci.style.display = ''; }
     else { ci.style.display = 'none'; }
   }
-  document.getElementById('btn-level-back').style.display = inState ? '' : 'none';
+  const back = document.getElementById('btn-level-back');
+  back.style.display = disp ? '' : 'none';
+  back.textContent = '\u2190 Back to ' + (inState && RETURN_REGION ? RETURN_REGION.name : 'India');
   document.querySelectorAll('.lvl-pill').forEach(function (p) {
-    // Opening the chooser counts as being on the district side, otherwise the
-    // pill the user just clicked stays dim until they pick a state.
-    const on = (p.dataset.lvl === 'district') === (inState || pickerArmed);
-    p.classList.toggle('active', on);
+    // An open chooser counts as being there already, otherwise the pill the
+    // user just clicked stays dim until they pick something.
+    p.classList.toggle('active', p.dataset.lvl === (pickerMode || LEVEL));
   });
-  const dp = document.querySelector('.lvl-pill[data-lvl="district"]');
+  const dp = document.querySelector('.lvl-pill[data-lvl="state"]');
   if (dp) dp.textContent = inState ? (disp + ', districts') : 'District-wise map';
   const fill = document.getElementById('btn-fill');
-  if (fill) fill.textContent = inState ? 'All Districts' : 'All States';
+  if (fill) fill.textContent = dist ? 'All Districts' : 'All States';
   const sn = document.getElementById('chk-sn');
   if (sn && sn.parentElement) {
     const lab = sn.parentElement.querySelector('span');
-    if (lab) lab.textContent = inState ? 'Show district name' : 'Show state name';
+    if (lab) lab.textContent = 'Show ' + by + ' name';
   }
+  document.getElementById('rg-names-row').style.display = inRegion && dist ? '' : 'none';
   const svg = document.getElementById('map-svg');
-  if (svg) svg.classList.toggle('drillable', !inState);
+  if (svg) svg.classList.toggle('drillable', !dist);
   syncEditionUI();
+  syncRegionEditions();
   syncPickerSelection();
   syncSampleBanner();
 }
@@ -1840,47 +1899,77 @@ function syncEditionUI() {
   row.classList.toggle('non-default', sel.value !== defaultEdition(CUR_STATE));
 }
 
+// For a region the second argument is the region itself, see openRegion().
 function switchLevel(level, st, edId) {
-  pickerArmed = false;
+  pickerMode = null;
   undoSnapshot = null;
   const ub = document.getElementById('btn-undo');
   if (ub) ub.disabled = true;
+  const region = level === 'region' ? st : null;
+  if (region) st = null;
   // Read the label while the outgoing level's stateNames is still loaded.
   CUR_STATE_LABEL = (level === 'state' && st) ? displayName(canon(st), st) : null;
   // ...but "RJ" is a code, and "Districts of RJ" is not a title anyone wants.
   if (CUR_STATE_LABEL && CUR_STATE_LABEL.length <= 5 && ALIASES[CUR_STATE_LABEL.toLowerCase()])
     CUR_STATE_LABEL = officialName(st);
+  leaveCrowdedLabels();
+  const unloaded = forgetImports();
   stashStores();
+  // Figures already loaded for the same kind of area are worth keeping: the
+  // India table can fill Southern India, and adding a state keeps the rest.
+  const source = region && levelKey() !== regionKey(region) &&
+    (LEVEL === 'india' ? region.by === 'state' : LEVEL === 'region' && REGION.by === region.by)
+    ? LEVEL_STASH[levelKey()] : null;
+  const travel = source ? keyedRows(source) : null;   // read while the old map still explains the names
+  if (level !== 'state') RETURN_REGION = null;
+  else if (LEVEL !== 'state') RETURN_REGION = LEVEL === 'region' ? REGION : null;
   LEVEL = level;
+  REGION = region;
   CUR_STATE = level === 'state' ? st : null;
   CUR_EDITION = level === 'state'
     ? (edId || defaultEdition(st))
     : null;
-  geoData = level === 'state' ? districtsOf(st, CUR_EDITION) : INDIA_GEO;
-  if (level === 'india') CUR_EDITION = null;
+  geoData = level === 'state' ? districtsOf(st, CUR_EDITION)
+          : region ? regionFeatures(region) : INDIA_GEO;
   restoreStores();
+  const labelsOff = enterCrowdedLabels();
   rebuildStateDatalist();
   rebuildDataTable();
   rebuildAnnotationTable();
+  const carried = travel ? carryRows(travel) : { kept: 0, differ: false };
   syncAreaWording();
   repopulateLeaderSelect();
   if (typeof annRefreshLeaderStateOptions === 'function') annRefreshLeaderStateOptions();
   syncLevelUI();
   const t = document.getElementById('inp-title');
-  if (t && !t.value.trim()) {
-    t.value = level === 'state'
-      ? 'Districts of ' + stateLabel(st)
-      : 'India: State-wise Data';
+  const oldTitle = AUTO_TITLES[levelKey()];
+  if (t && (!t.value.trim() || (region && t.value.trim() === oldTitle))) {
+    t.value = level === 'state' ? 'Districts of ' + stateLabel(st)
+      : !region ? 'India: State-wise Data'
+      : region.by === 'district' ? 'Districts of ' + region.name
+      : region.name + ': State-wise Data';
+    AUTO_TITLES[levelKey()] = t.value;
   }
   // The picker has done its job once a level is chosen, so give the space back.
   const picker = document.getElementById('state-picker');
   if (picker) picker.style.display = 'none';
   applyEditionNote();
-  if (mapGenerated) doGenerate();
-  setStatus(level === 'state'
+  if (mapSeen || region) doGenerate();   // "Show region map" should show one
+  const blank = mapSeen && !mapGenerated;
+  setStatus((level === 'state'
     ? 'Opened ' + stateLabel(st) + ', ' + geoData.features.length + ' districts'
-    : 'Back to India, ' + geoData.features.length + ' states', 'ok');
+    : !region ? 'Back to India, ' + geoData.features.length + ' states'
+    : 'Opened ' + region.name + ', ' + (region.by === 'district'
+        ? geoData.features.length + ' districts in ' + region.states.length + ' states'
+        : geoData.features.length + ' states')) +
+    (carried.kept ? '. Kept your figures for ' + carried.kept + ' ' + areaPlural() : '') +
+    (unloaded ? '. The file you uploaded was not loaded yet, upload it again for this map' : '') +
+    (carried.differ ? '. This region has its own figures, and some differ from the map you came from' : '') +
+    (labelsOff ? '. Too many districts to label, so state names are shown. Hover for a district, or turn labels on in the Labels tab' : '') +
+    (blank ? '. Nothing to draw yet, add ' + (VIZ_MODE === 'annotations' ? 'notes' : 'values') + ' and Generate' : ''), blank ? 'warn' : 'ok');
 }
+let forgetImports = () => false;   // set once the Data tab is wired up
+const AUTO_TITLES = {};   // the title we wrote for each region, so a rename can replace it
 
 // Switch edition without leaving the state. Same path as a level change, so
 // the stash, tables and label layout all stay consistent.
@@ -1895,9 +1984,10 @@ function switchEdition(edId) {
     rebuildStateDatalist();
     repopulateLeaderSelect();
     if (typeof annRefreshLeaderStateOptions === 'function') annRefreshLeaderStateOptions();
+    if (pickerMode) openChooser(pickerMode);
     syncLevelUI();
     applyEditionNote();
-    if (mapGenerated) doGenerate();
+    if (mapSeen) doGenerate();
     setStatus('India map now shows ' + geoData.features.length + ' states and UTs', 'ok');
     return;
   }
@@ -1916,16 +2006,23 @@ function resetPicker() {
 // The vintage matters, so it is written into Note where it prints with the map.
 // Only while it is ours to write. The moment the user types their own text we
 // stop touching it, and if they delete it, it stays deleted.
-let AUTO_NOTE = '';
+// Is this text one of our own edition notes, alone or joined for a region?
+function isEditionNote(text) {
+  const own = new Set(['']);
+  INDIA_EDITIONS.forEach(function (e) { own.add(e.note); });
+  Object.keys(DISTRICT_EDITIONS).forEach(function (st) {
+    DISTRICT_EDITIONS[st].forEach(function (e) { own.add(e.note); if (e.note) own.add(officialName(st) + ': ' + e.note); });
+  });
+  return text.split('; ').every(function (t) { return own.has(t); });
+}
 function applyEditionNote() {
   const el = document.getElementById('inp-note');
   if (!el) return;
   const ed = editionFor(CUR_STATE, activeEdition());
-  const want = (ed && ed.note) ? ed.note : '';
+  const want = LEVEL === 'region' ? regionNote() : (ed && ed.note) ? ed.note : '';
   const cur = el.value.trim();
-  if (cur === '' || cur === AUTO_NOTE) {
+  if (isEditionNote(cur)) {
     el.value = want;
-    AUTO_NOTE = want;
   }
 }
 
@@ -1941,8 +2038,6 @@ function featuresForEdition(edId) {
 }
 
 function checkEditionMismatch() {
-  const eds = editionsFor(CUR_STATE);
-  if (!eds || eds.length < 2) return;
   // Compare the way the data join does, through canon(), which resolves every
   // spelling to a dt_code. Comparing raw names would flag Cuttack against
   // Kataka as a mismatch when the alias index matches them perfectly well.
@@ -1952,14 +2047,19 @@ function checkEditionMismatch() {
   const here = new Set(geoData.features.map(function(f){ return canon(geoName(f)); }));
   const missing = typed.filter(function(n){ return !here.has(canon(n)); });
   if (!missing.length) return;
-  const other = eds.find(function(e){ return e.id !== activeEdition(); });
-  const otherCodes = new Set(featuresForEdition(other.id)
-    .map(function(f){ return canon(geoName(f)); }));
-  const fitsOther = missing.filter(function(n){ return otherCodes.has(canon(n)); }).length;
-  if (fitsOther > 0) {
-    setStatus(missing.length + ' row(s) do not match this edition, and ' + fitsOther +
-      ' of them fit "' + other.label + '". Switch edition in the panel above if that is the right vintage.', 'warn');
-  }
+  (LEVEL === 'region' ? REGION.states.filter(function(s){ return REGION.eds[s]; }) : [CUR_STATE]).forEach(function(st){
+    const eds = editionsFor(st);
+    if (!eds || eds.length < 2) return;
+    const cur = LEVEL === 'region' ? REGION.eds[st] : activeEdition();
+    const other = eds.find(function(e){ return e.id !== cur; });
+    const feats = LEVEL === 'region' ? districtsOf(st, other.id).features : featuresForEdition(other.id);
+    const otherCodes = new Set(feats.map(function(f){ return canon(geoName(f)); }));
+    const fitsOther = missing.filter(function(n){ return otherCodes.has(canon(n)); }).length;
+    if (fitsOther > 0) {
+      setStatus(missing.length + ' row(s) do not match this edition, and ' + fitsOther +
+        ' of them fit "' + other.label + '". Switch edition in the panel above if that is the right vintage.', 'warn');
+    }
+  });
 }
 
 // Accepts either the geometry's own name or the modern one a user would type,
@@ -2003,7 +2103,8 @@ function rebuildAnnotationTable() {
   if (!tb) return;
   tb.innerHTML = '';
   const saved = LEVEL_STASH[levelKey()];
-  if (saved && saved.annRows && saved.annRows.length) {
+  // Notes left empty on purpose stay empty.
+  if (saved && (saved.annRows.length || !saved.sampleNotes)) {
     saved.annRows.forEach(function (r) { addAnnotationRow(r.state, r.text, r.group); });
     if (typeof annRefreshLeaderPanel === 'function') annRefreshLeaderPanel();
     if (typeof annRefreshLeaderStateOptions === 'function') annRefreshLeaderStateOptions();
@@ -2016,11 +2117,11 @@ function rebuildAnnotationTable() {
     keys.forEach(function (cn) {
       const f = geoData.features.find(function (x) { return canon(geoName(x)) === cn; });
       const name = f ? geoName(f) : cn;
-      addAnnotationRow(stateNames[cn] || name, annotations[cn], annotationGroups[cn] || '');
+      addAnnotationRow(displayName(cn, name), annotations[cn], annotationGroups[cn] || '');
     });
   } else {
     sampleAnnRows().forEach(function (r) { addAnnotationRow(r[0], r[1], r[2]); });
-    if (LEVEL === 'state') sampleDataActive = true;
+    sampleNotesActive = true;
   }
   if (typeof annRefreshLeaderPanel === 'function') annRefreshLeaderPanel();
   if (typeof annRefreshLeaderStateOptions === 'function') annRefreshLeaderStateOptions();
@@ -2039,13 +2140,13 @@ function rebuildStateDatalist() {
   dl.innerHTML = '';
   geoData.features.forEach(function (f) {
     const o = document.createElement('option');
-    o.value = geoName(f);
+    o.value = officialName(geoName(f));
     dl.appendChild(o);
   });
 }
 
 function areaWord(caps) {
-  const w = LEVEL === 'state' ? 'District' : 'State / UT';
+  const w = byDistrict() ? 'District' : 'State / UT';
   return caps ? w.toUpperCase() : w;
 }
 
@@ -2056,12 +2157,8 @@ function syncAreaWording() {
     const t = th.textContent.trim().toUpperCase();
     if (t === 'STATE / UT' || t === 'DISTRICT') th.textContent = areaWord(true);
   });
-  const sl = document.querySelector('#tab-data .sl');
-  if (sl && /DATA$/i.test(sl.textContent.trim())) {
-    sl.textContent = LEVEL === 'state' ? 'DISTRICT DATA' : 'STATE DATA';
-  }
   // Two label section headings name the area type as well.
-  const plural = LEVEL === 'state' ? 'districts' : 'states';
+  const plural = areaPlural();
   // makeSectionsCollapsible() appends a caret to these headings, so keep
   // whatever trailing marker is already there instead of wiping it.
   const setHeading = function (el, text) {
@@ -2069,6 +2166,7 @@ function syncAreaWording() {
     const mark = (el.textContent.match(/[▸▾▴▼▶]+$/) || [''])[0];
     el.textContent = text + mark;
   };
+  setHeading(document.getElementById('sl-state-data'), byDistrict() ? 'District Data' : 'State Data');
   setHeading(document.getElementById('sl-external-labels'),
              'External Labels (leader-line ' + plural + ')');
   setHeading(document.getElementById('sl-inline-labels'),
@@ -2077,12 +2175,21 @@ function syncAreaWording() {
 
 // Used by importProject, which needs the level swapped without the data reset
 // and redraw that switchLevel() does.
-function applyLevelForImport(level, st, edId) {
+function applyLevelForImport(level, st, edId, region) {
+  leaveCrowdedLabels();
+  pickerMode = null; RETURN_REGION = null;
+  document.getElementById('state-picker').style.display = 'none';
   st = resolveStateName(st);
+  const r = level === 'region' ? cleanRegion(region) : null;
+  REGION = null;
   if (level === 'state' && st && (DISTRICTS_BY_STATE[st] || []).length) {
     LEVEL = 'state'; CUR_STATE = st;
     CUR_EDITION = edId || defaultEdition(st);
     geoData = districtsOf(st, CUR_EDITION);
+  } else if (r) {
+    LEVEL = 'region'; REGION = r; CUR_STATE = null; CUR_EDITION = null;
+    geoData = regionFeatures(r);
+    enterCrowdedLabels();
   } else {
     LEVEL = 'india'; CUR_STATE = null; CUR_EDITION = null; geoData = INDIA_GEO;
   }
@@ -2092,6 +2199,551 @@ function applyLevelForImport(level, st, edId) {
   if (typeof annRefreshLeaderStateOptions === 'function') annRefreshLeaderStateOptions();
   syncLevelUI();
   syncAreaWording();
+}
+
+
+// ── REGIONS ────────────────────────────────────────────────────────────────
+// Several states on one map, shown by state or by district. District maps stop
+// at ten states, beyond which areas are too small to read. There is no limit
+// by state. Island territories are left out of the ready-made lists because
+// including them shrinks everything else; they can still be ticked.
+const REGION_MAX_STATES = 10;
+const CROWDED_DISTRICTS = 60;
+const REGION_PRESETS = [
+  { label:'North-East', name:'North-East India', states:['Arunachal Pradesh', 'Assam', 'Manipur',
+    'Meghalaya', 'Mizoram', 'Nagaland', 'Sikkim', 'Tripura'] },
+  { label:'South', name:'Southern India', states:['Andhra Pradesh', 'Karnataka', 'Kerala',
+    'Tamil Nadu', 'Telangana'], also:['Puducherry', 'Lakshadweep'] },
+  { label:'North', name:'Northern India', states:['Chandigarh', 'Delhi', 'Haryana', 'Himachal Pradesh',
+    'Jammu and Kashmir', 'Ladakh', 'Punjab', 'Rajasthan', 'Uttar Pradesh', 'Uttaranchal'] },
+  { label:'West', name:'Western India', states:['Dadra and Nagar Haveli and Daman and Diu', 'Goa',
+    'Gujarat', 'Maharashtra'] },
+  { label:'East', name:'Eastern India', states:['Bihar', 'Jharkhand', 'Orissa', 'West Bengal'] },
+  { label:'Central', name:'Central India', states:['Chhattisgarh', 'Madhya Pradesh'] }
+];
+
+function districtCount(st, edId) {
+  return districtsOf(st, edId || defaultEdition(st)).features.length;
+}
+
+// Which state does this text name? Full names, letter codes and number codes,
+// in any level. canon() cannot be used, it reads "Chandigarh" as a district
+// when districts are showing. Returns the geometry's own name, or null.
+function stateLookup(s) {
+  s = String(s || '').trim().replace(/\s+/g, ' ');
+  if (!s) return null;
+  const modern = function (x) {
+    const lc = x.toLowerCase();
+    return stateFromNumber(x) || ALIASES[lc] || ALIASES[lc.replace(/\./g, '')] || x;
+  };
+  const want = modern(s).toLowerCase();
+  const hit = STATE_LIST.find(function (st) {
+    return st.toLowerCase() === s.toLowerCase() || modern(st).toLowerCase() === want;
+  });
+  if (hit) return hit;
+  return INDIA_EDITION === 'jk_ladakh' && want === 'ladakh' ? 'Jammu and Kashmir' : null;
+}
+
+// Checks a region that came from the chooser or a saved project.
+function cleanRegion(r) {
+  return null;   // region maps are in v3, this version shows India or one state
+  if (!r || !Array.isArray(r.states)) return null;
+  const states = STATE_LIST.filter(function (s) { return r.states.includes(s); });
+  const by = r.by === 'state' ? 'state' : 'district';
+  if (states.length < 2 || (by === 'district' && states.length > REGION_MAX_STATES)) return null;
+  const eds = {};
+  if (by === 'district') states.forEach(function (st) {
+    const list = DISTRICT_EDITIONS[st], asked = r.eds && r.eds[st];
+    if (list) eds[st] = list.some(function (e) { return e.id === asked; }) ? asked : defaultEdition(st);
+  });
+  return { name: String(r.name || '').trim().slice(0, 60) || plainRegionName(states), states: states, by: by, eds: eds };
+}
+
+// Used when the region is not given a name.
+function plainRegionName(states) {
+  const n = states.map(officialName);
+  const t = n.length > 3 ? '' : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1];
+  return t && t.length <= 60 ? t : 'Selected states';
+}
+
+function openRegion(def) {
+  const r = cleanRegion(def);
+  if (!r) { setStatus('Pick at least 2 states, and at most ' + REGION_MAX_STATES + ' for a district map', 'warn'); return; }
+  switchLevel('region', r);
+}
+
+// Every spelling of every district in the region. A spelling that means two
+// different districts is left out of code and listed in clash, so it is
+// reported instead of being given to whichever state came last.
+let REGION_NAMES = { code:{}, clash:{} };
+function regionNameIndex(r) {
+  const code = {}, clash = {};
+  r.states.forEach(function (st) {
+    const idx = ALIAS_ACTIVE[st] || {};
+    Object.keys(idx).forEach(function (k) {
+      if (code[k] && code[k] !== idx[k]) clash[k] = true;
+      code[k] = idx[k];
+    });
+  });
+  Object.keys(clash).forEach(function (k) { delete code[k]; });
+  return { code: code, clash: clash };
+}
+
+function regionFeatures(r) {
+  if (r.by === 'state') {
+    return { type:'FeatureCollection', features: INDIA_GEO.features.filter(function (f) {
+      return r.states.includes(f.properties.NAME_1);
+    }) };
+  }
+  REGION_NAMES = regionNameIndex(r);
+  const out = [];
+  r.states.forEach(function (st) {
+    districtsOf(st, r.eds[st]).features.forEach(function (f) {
+      const nm = f.properties.NAME_1;
+      const label = REGION_NAMES.clash[aliasKey(nm)] ? nm + ' (' + officialName(st) + ')' : nm;
+      out.push({ type:'Feature', geometry: f.geometry,
+                 properties: Object.assign({}, f.properties, { NAME_1: label }) });
+    });
+  });
+  return { type:'FeatureCollection', features: out };
+}
+
+// "Hamirpur (UP)", "Hamirpur, UP" and "Hamirpur - UP" all say which one.
+function regionDistrictCode(s) {
+  const direct = REGION_NAMES.code[aliasKey(s)];
+  if (direct) return direct;
+  const m = /^(.+?)\s*(?:\(([^()]+)\)|[,\/–-]\s*([^,()]+))\s*$/.exec(s);
+  const st = m && stateLookup(m[2] || m[3]);
+  if (!st || !REGION.states.includes(st)) return null;
+  return (ALIAS_ACTIVE[st] || {})[aliasKey(m[1])] || null;
+}
+
+// Areas with room for their own name keep it inside. The rest get a box pushed
+// outward from the middle of the region. Measured on the map as it will be
+// drawn, since the same district is tiny in one region and roomy in another.
+function autoLeadersForRegion() {
+  const fs = geoData.features, out = {};
+  if (fs.length < 2) return out;
+  const path = d3.geoPath(d3.geoMercator().fitExtent([[80, 6], [C.W - 80, C.H - 6]], geoData));
+  const cen = path.centroid(geoData);
+  fs.forEach(function (f) {
+    const lines = wrapName(displayName(canon(geoName(f)), geoName(f)));
+    const w = Math.max.apply(null, lines.map(function (l) { return l.length; })) * C.inNameSz * 0.58;
+    const h = (lines.length + 1) * C.inNameSz * 1.2;
+    if (path.area(f) > w * h * 1.6) return;
+    const c = path.centroid(f), vx = c[0] - cen[0], vy = c[1] - cen[1], m = Math.hypot(vx, vy) || 1;
+    out[canon(geoName(f))] = { dx: Math.round(vx / m * 78), dy: Math.round(vy / m * 78) };
+  });
+  return out;
+}
+
+// Tried with 130 and 142 districts, the labels bury the map, so a crowded
+// region starts with them off and prints the state names instead. What the user had ticked comes back on leaving, and
+// what they choose here is remembered for this region.
+const LABEL_BOXES = ['chk-sn', 'chk-sv', 'bi-chk-show-x', 'bi-chk-show-y'];
+let LABELS_BEFORE = null;
+const LABELS_CROWDED = {};
+function labelBoxes(set) {
+  const now = {};
+  LABEL_BOXES.forEach(function (id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    now[id] = el.checked;
+    if (set) el.checked = !!set[id];
+  });
+  return now;
+}
+function leaveCrowdedLabels() {
+  if (!LABELS_BEFORE) return;
+  LABELS_CROWDED[levelKey()] = labelBoxes(LABELS_BEFORE);
+  LABELS_BEFORE = null;
+}
+function enterCrowdedLabels() {
+  if (LEVEL !== 'region' || geoData.features.length <= CROWDED_DISTRICTS) return false;
+  const mine = LABELS_CROWDED[levelKey()];
+  LABELS_BEFORE = labelBoxes(mine || {});
+  return !mine;
+}
+
+// What a typed name stands for, in a form that survives a change of map: the
+// district's code, or the state. Hamirpur alone means nothing on the next map.
+function areaId(name) {
+  if (!byDistrict()) return inMergedLadakh(name) ? null : stateLookup(name);
+  const c = canon(name);
+  return /^dt:/.test(c) ? c : null;
+}
+function hasValues(rows) { return !!rows && rows.some(function (r) { return r.val || r.val2; }); }
+function keyedRows(source) {
+  if (!byDistrict()) setCodeScheme(source.tableRows.map(function (r) { return r.state; }));
+  const keyed = function (list, has) {
+    return (list || []).filter(has).map(function (r) { return Object.assign({ id: areaId(r.state) }, r); }).filter(function (r) { return r.id; });
+  };
+  const value = function (r) { return r.val || r.val2; };
+  const out = { from: levelKey(), notes: source.sampleNotes ? [] : keyed(source.annRows, function (r) {
+    return r.text && !ANNOTATIONS_SAMPLE.some(function (a) { return a[1] === r.text; });
+  }) };
+  // Figures and categories are two tables, one on screen and one put aside.
+  const other = source.kind === 'text' ? 'number' : 'text';
+  out[source.kind] = source.sample ? [] : keyed(source.tableRows, value);
+  out[other] = keyed((PARKED[levelKey()] || {})[other], value);
+  return out;
+}
+
+// Bring across the rows that belong on the new map, and list the areas that
+// still need a figure. What was typed on the new map itself is never replaced.
+// What was only carried here, and not touched since, is refreshed. Figures,
+// categories and notes are judged apart, so changing one protects only that one.
+const CARRIED = {};
+function carryRows(travel) {
+  const key = levelKey(), now = figureKind(VIZ_MODE), done = { kept: 0, differ: false };
+  const last = CARRIED[key] = CARRIED[key] || {}, here = {};
+  geoData.features.forEach(function (f) { here[byDistrict() ? 'dt:' + f.properties.dt_code : geoName(f)] = f; });
+  const nameHere = function (r) {
+    if (!isNumCode(r.state) && areaId(r.state) === r.id) return r.state;
+    const n = geoName(here[r.id]);
+    return DISPLAY_NAMES[n] || n;
+  };
+  const untouched = function (what, rows) { return last[what] && last[what].from === travel.from && last[what].rows === JSON.stringify(rows); };
+
+  ['number', 'text'].forEach(function (kind) {
+    const rows = travel[kind].filter(function (r) { return here[r.id]; });
+    if (!rows.length) return;
+    const aside = PARKED[key] || {};
+    const own = kind === now ? (sampleDataActive ? null : snapshotTableState().rows) : aside[kind];
+    if (hasValues(own) && !untouched(kind, own)) {
+      if (kind !== now) return;
+      const mine = {};
+      own.forEach(function (r) { const id = areaId(r.state); if (id) mine[id] = r.val + '|' + (r.val2 || ''); });
+      done.differ = rows.some(function (r) { return mine[r.id] !== r.val + '|' + (r.val2 || ''); });
+      return;
+    }
+    const have = new Set(rows.map(function (r) { return r.id; }));
+    const fresh = rows.map(function (r) { return { state: nameHere(r), val: r.val, val2: r.val2 || '' }; });
+    Object.keys(here).forEach(function (id) {
+      const n = geoName(here[id]);
+      if (!have.has(id)) fresh.push({ state: DISPLAY_NAMES[n] || n, val: '', val2: '' });
+    });
+    if (kind === now) { fillTable(fresh); sampleDataActive = false; if (VIZ_MODE !== 'annotations') done.kept = have.size; }
+    else { PARKED[key] = aside; aside[kind] = fresh; }
+    last[kind] = { from: travel.from, rows: JSON.stringify(fresh) };
+  });
+
+  const notes = travel.notes.filter(function (r) { return here[r.id]; }), ownNotes = snapshotNotes();
+  if (notes.length && (sampleNotesActive || !ownNotes.length || untouched('notes', ownNotes))) {
+    document.getElementById('ann-tbody').innerHTML = '';
+    notes.forEach(function (r) { addAnnotationRow(nameHere(r), r.text, r.group); });
+    if (typeof annRefreshLeaderPanel === 'function') annRefreshLeaderPanel();
+    sampleNotesActive = false;
+    last.notes = { from: travel.from, rows: JSON.stringify(snapshotNotes()) };
+    if (VIZ_MODE === 'annotations') done.kept = notes.length;
+  }
+  return done;
+}
+
+function regionNote() {
+  if (REGION.by === 'state') {
+    const ed = INDIA_EDITIONS.find(function (e) { return e.id === INDIA_EDITION; });
+    return REGION.states.includes('Jammu and Kashmir') ? ed.note : '';
+  }
+  return REGION.states.map(function (st) {
+    const ed = REGION.eds[st] && editionFor(st, REGION.eds[st]);
+    return ed && ed.note ? officialName(st) + ': ' + ed.note : '';
+  }).filter(Boolean).join('; ');
+}
+
+// One edition choice per state that has one.
+function syncRegionEditions() {
+  const host = document.getElementById('region-editions');
+  if (!host) return;
+  host.innerHTML = '';
+  if (LEVEL !== 'region') return;
+  Object.keys(REGION.eds).forEach(function (st) {
+    const row = document.createElement('div'), lab = document.createElement('span'), sel = document.createElement('select');
+    row.className = 'rg-ed-row';
+    lab.textContent = officialName(st);
+    sel.setAttribute('aria-label', officialName(st) + ' edition');
+    DISTRICT_EDITIONS[st].forEach(function (e) {
+      const o = document.createElement('option');
+      o.value = e.id; o.textContent = e.label; sel.appendChild(o);
+    });
+    sel.value = REGION.eds[st];
+    sel.addEventListener('change', function () {
+      const eds = Object.assign({}, REGION.eds); eds[st] = sel.value;
+      if (DRAFT) DRAFT.eds = eds;
+      switchLevel('region', Object.assign({}, REGION, { eds: eds }));
+    });
+    row.appendChild(lab); row.appendChild(sel); host.appendChild(row);
+  });
+}
+
+// ── Choosing a region ──────────────────────────────────────────────────────
+let DRAFT = null;   // what is ticked in the chooser, before it is drawn
+
+function openChooser(mode) {
+  pickerMode = mode;
+  const picker = document.getElementById('state-picker');
+  picker.classList.toggle('region', mode === 'region');
+  if (mode === 'region') {
+    if (LEVEL === 'region') DRAFT = { name: REGION.name === plainRegionName(REGION.states) ? '' : REGION.name, states: REGION.states.slice(), by: REGION.by, eds: REGION.eds };
+    else if (!DRAFT) DRAFT = { name: '', states: [], by: 'district', eds: {} };
+    DRAFT.states = DRAFT.states.filter(function (s) { return STATE_LIST.includes(s); });
+    buildRegionPresets();
+  }
+  picker.style.display = 'block';
+  buildPicker();          // the map needs to be visible to measure, so build here
+  const hint = document.getElementById('pk-hint');
+  if (hint) hint.textContent = mode === 'region' ? 'Click states to add or remove them' : 'Click a state to open its districts';
+  syncDraft();
+  syncLevelUI();
+}
+
+function pickState(st) {
+  if (pickerMode !== 'region') { enterState(st); return; }
+  const i = DRAFT.states.indexOf(st);
+  if (i < 0) DRAFT.states.push(st); else DRAFT.states.splice(i, 1);
+  // "Southern India" is the wrong title once Kerala is out or Goa is in.
+  const p = REGION_PRESETS.find(function (x) { return x.name === DRAFT.name; });
+  if (!DRAFT.states.length || (p && !(presetStates(p).every(function (s) { return DRAFT.states.includes(s); }) &&
+      DRAFT.states.every(function (s) { return p.states.concat(p.also || []).includes(s); })))) DRAFT.name = '';
+  syncDraft();
+}
+
+function presetStates(p) { return p.states.filter(function (s) { return STATE_LIST.includes(s); }); }
+
+function buildRegionPresets() {
+  const host = document.getElementById('rg-presets');
+  if (host.childElementCount) return;
+  REGION_PRESETS.forEach(function (p) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'rg-chip'; b.textContent = p.label;
+    b.addEventListener('click', function () {
+      DRAFT.states = presetStates(p); DRAFT.name = p.name;
+      syncDraft();
+    });
+    host.appendChild(b);
+  });
+}
+
+function syncDraft() {
+  if (pickerMode !== 'region' || !DRAFT) { syncPickerSelection(); return; }
+  const n = DRAFT.states.length, dist = DRAFT.by === 'district';
+  document.querySelectorAll('.rg-chip').forEach(function (b, i) {
+    const want = presetStates(REGION_PRESETS[i]);
+    b.classList.toggle('active', want.length === n && want.every(function (s) { return DRAFT.states.includes(s); }));
+  });
+  document.querySelectorAll('.rg-by-btn').forEach(function (b) {
+    b.classList.toggle('active', b.dataset.by === DRAFT.by);
+    b.setAttribute('aria-pressed', b.dataset.by === DRAFT.by);
+  });
+  const name = document.getElementById('rg-name');
+  if (name.value !== DRAFT.name && document.activeElement !== name) name.value = DRAFT.name;
+  name.placeholder = n > 1 ? plainRegionName(STATE_LIST.filter(function (s) { return DRAFT.states.includes(s); })) : 'e.g. Southern India';
+  const total = DRAFT.states.reduce(function (t, s) { return t + districtCount(s, DRAFT.eds[s]); }, 0);
+  const over = dist && n > REGION_MAX_STATES;
+  const msg = document.getElementById('rg-count');
+  msg.classList.toggle('bad', over);
+  msg.textContent = n === 0 ? 'Pick a ready-made region, or click states.'
+    : n === 1 ? stateLabel(DRAFT.states[0]) + ' picked. Add at least one more, or use One state.'
+    : over ? n + ' states picked. A district map takes up to ' + REGION_MAX_STATES + ', so remove ' +
+             (n - REGION_MAX_STATES) + ' or show by states.'
+    : n + ' states' + (dist ? ', ' + total + ' districts' +
+        (total > CROWDED_DISTRICTS ? '. Too many to label, so the map will show state names instead.' : '') : '');
+  document.getElementById('btn-rg-open').disabled = n < 2 || over;
+  syncPickerSelection();
+}
+
+// ── Reading a wider file into this map ─────────────────────────────────────
+// States made out of older ones. A file may still list Hyderabad under Andhra
+// Pradesh or Leh under Jammu and Kashmir, and those rows belong to the new state.
+const FORMER_STATE = { 'Telangana':'Andhra Pradesh', 'Ladakh':'Jammu and Kashmir', 'Uttaranchal':'Uttar Pradesh',
+                       'Jharkhand':'Bihar', 'Chhattisgarh':'Madhya Pradesh' };
+// Reads "Hamirpur (Uttar Pradesh)" as Hamirpur, the form we write ourselves.
+function districtKey(name) { return aliasKey(String(name || '').replace(/\s*\([^()]*\)\s*$/, '')); }
+function hasDistrict(st, k) { return !!(ALIAS_ACTIVE[st] || {})[k]; }
+// The state that holds this district today, for a row marked with state st.
+function placeState(st, k) {
+  if (hasDistrict(st, k)) return st;
+  return Object.keys(FORMER_STATE).find(function (c) { return FORMER_STATE[c] === st && hasDistrict(c, k); }) || null;
+}
+// When Ladakh is shown inside Jammu and Kashmir, a Ladakh row has no area of its
+// own. It is reported, never put in place of the Jammu and Kashmir figure.
+function inMergedLadakh(name) {
+  return INDIA_EDITION === 'jk_ladakh' && /^ladakh$/i.test(stateFromNumber(name) || ALIASES[String(name).trim().toLowerCase()] || String(name).trim());
+}
+function viewStates() { return LEVEL === 'state' ? [CUR_STATE] : LEVEL === 'region' ? REGION.states : STATE_LIST; }
+
+// 37 and 38 mean different states in the GST and LGD lists. If every code fits
+// this map only when read as LGD, it is an LGD list.
+function chooseCodeScheme(values) {
+  const v = values.filter(isNumCode);
+  setCodeScheme(v);
+  if (CODE_SCHEME === 'lgd' || !v.length) return;
+  const mine = viewStates(), fits = function () { return v.every(function (x) { return mine.includes(stateLookup(x)); }); };
+  if (fits()) return;
+  CODE_SCHEME = 'lgd';
+  if (!fits()) CODE_SCHEME = 'gst';
+}
+
+// The state on each row. Merged cells in Excel leave it only on the first row,
+// and a subtotal line such as "Bihar Total" does not start a new state.
+function rowStates(rows, h) {
+  let last = '';
+  return rows.map(function (r) { if (r[h] && !/total/i.test(r[h])) last = r[h]; return last; });
+}
+
+// Letters to change, add or drop to turn a into b, or 3 for more than two.
+function editsApart(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  let prev = Array.from({ length: b.length + 1 }, function (x, i) { return i; });
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = row;
+  }
+  return Math.min(prev[b.length], 3);
+}
+// A state as files write it: "02-Himachal Pradesh", "Dadra & Nagar Haveli" and
+// near misses such as "Maharastra". A near miss counts only if it fits one state.
+const CELL_STATES = {};
+function cellState(x) {
+  const hit = stateLookup(x);
+  if (hit) return hit;
+  const t = String(x || '').replace(/^\s*\(?\d+\)?[\s.:_\-–]+|[\s.:_\-–]*\(?\d+\)?\s*$/g, '');
+  if (stateLookup(t)) return stateLookup(t);
+  const squeeze = function (n) { return n.toLowerCase().replace(/&/g, 'and').replace(/\b(islands?|state|ut|of)\b/g, '').replace(/[^a-z]/g, ''); };
+  const k = squeeze(t), memo = INDIA_EDITION + '|' + k;
+  if (k.length < 5 && k !== 'anandn') return null;
+  if (memo in CELL_STATES) return CELL_STATES[memo];
+  let best = 3, found = [];
+  STATE_LIST.forEach(function (st) {
+    [st, officialName(st)].concat(st === 'Andaman and Nicobar' ? ['A and N'] : /^Dadra/.test(st) ? ['Dadra and Nagar Haveli', 'Daman and Diu'] : []).forEach(function (n) {
+      const d = editsApart(k, squeeze(n));
+      if (d < best) { best = d; found = []; }
+      if (d === best && d < 3 && !found.includes(st)) found.push(st);
+    });
+  });
+  return CELL_STATES[memo] = found.length === 1 && (best < 2 || k.length > 7) ? found[0] : null;
+}
+// The only state with a district of this name, if there is just one.
+function soleState(k) {
+  const all = k ? Object.keys(ALIAS_ACTIVE).filter(function (s) { return hasDistrict(s, k); }) : [];
+  return all.length === 1 ? all[0] : null;
+}
+function inSomeState(k) { return !!k && Object.keys(ALIAS_ACTIVE).some(function (s) { return hasDistrict(s, k); }); }
+// How far the districts bear out the states given for them, and on how many rows.
+function stateAgreement(rows, nameCol, states) {
+  let known = 0, agree = 0;
+  rows.forEach(function (r, i) {
+    const k = districtKey(r[nameCol]);
+    if (!states[i] || !inSomeState(k)) return;
+    known++;
+    if (placeState(states[i], k)) agree++;
+  });
+  return { known: known, share: known ? agree / known : 0 };
+}
+function headingWords(h) { return String(h).replace(/[_.\-]+/g, ' ').trim(); }
+
+// The column that says which state each row is in. One headed State is believed
+// if it mostly agrees with the districts beside it, even when some of it cannot
+// be read. Any other must agree throughout, so "Origin state" is not taken for
+// it. Numbers count under a heading that says they are codes. Under State alone,
+// or no heading, they must nearly all be right and another column must hold the
+// figures, since a column of amounts can look like codes.
+function stateColumn(headers, rows, nameCol) {
+  if (headers.length < 3) return null;
+  let best = null, top = 0;
+  headers.forEach(function (h) {
+    if (h === nameCol) return;
+    const v = rows.map(function (r) { return r[h]; }).filter(function (x) { return x && !/total/i.test(x); });
+    if (!v.length) return;
+    const w = headingWords(h), bare = /^Column \d+$/.test(h);
+    const says = /state|\b(st|ut)\b|gst/i.test(w) && /code|lgd/i.test(w) && !/dist/i.test(w);
+    const named = says || /^(name of (the )?)?(states?|uts?|states?\s*(\/|and|&|or)\s*uts?|st(?=\s*(name|nm)$))(\s*(name|nm))?$/i.test(w);
+    const codes = v.some(function (x) { return cleanNumber(x); }), wary = codes && !says;
+    if (codes) {
+      if (!(named || bare) || !v.every(isNumCode)) return;
+      if (wary && !headers.some(function (o) { return o !== h && o !== nameCol && rows.some(function (r) { return cleanNumber(r[o]); }); })) return;
+      chooseCodeScheme(v);
+    }
+    const read = v.filter(cellState).length;
+    if (!read || ((!named || wary) && read < v.length * 0.8)) return;
+    const a = stateAgreement(rows, nameCol, rowStates(rows, h).map(cellState));
+    const share = a.known ? a.share : named && !wary ? 0.5 : 0;
+    if (share < (wary ? 0.9 : named || bare ? 0.5 : 1) || (wary && a.known < 2) || share <= top) return;
+    best = h; top = share;
+  });
+  return best;
+}
+
+// A list with each state on a line of its own above its districts.
+function stateHeadings(rows, nameCol) {
+  const isHead = rows.map(function (r) {
+    return !isNumCode(r[nameCol]) && !!cellState(r[nameCol]) &&
+      (!inSomeState(districtKey(r[nameCol])) || Object.keys(r).every(function (h) { return h === nameCol || !r[h]; }));
+  });
+  if (!isHead.some(Boolean)) return null;
+  let cur = null;
+  const states = rows.map(function (r, i) {
+    const st = cellState(r[nameCol]), k = districtKey(r[nameCol]);
+    // Chandigarh is a state and a district. Its first line is the heading if a
+    // district of its own comes next.
+    if (!isHead[i] && st && !isNumCode(r[nameCol]) && st !== cur && rows[i + 1] && placeState(st, districtKey(rows[i + 1][nameCol]))) isHead[i] = true;
+    if (isHead[i]) { cur = st; return null; }
+    return cur && !placeState(cur, k) ? soleState(k) || cur : cur;
+  });
+  // Totals written below each group would put districts under the wrong state.
+  const a = stateAgreement(rows, nameCol, states);
+  return a.known && a.share >= 0.8 ? { isHead: isHead, states: states } : null;
+}
+
+// An all-India file can be given to a region or a state as it is: rows for
+// other states are set aside, and a name shared by two states is told apart.
+function fitRowsToView(headers, rows, notes) {
+  if (LEVEL === 'india') return rows;
+  const mine = viewStates(), dist = byDistrict();
+  const g = guessImportColumns(headers, rows, 'text'), nameCol = g.nameCol;
+  let owner, stateCol = null;
+  if (dist) {
+    const stCol = stateColumn(headers, rows, nameCol);
+    let names;
+    if (stCol) {
+      stateCol = stCol;
+      if (rows.some(function (r) { return isNumCode(r[stCol]); })) chooseCodeScheme(rows.map(function (r) { return r[stCol]; }));
+      names = rowStates(rows, stCol);
+    } else {
+      const lines = stateHeadings(rows, nameCol);
+      if (!lines) return rows;
+      notes.push(lines.isHead.filter(Boolean).length + ' state heading line(s) read');
+      names = lines.states.filter(function (x, i) { return !lines.isHead[i]; });
+      rows = rows.filter(function (x, i) { return !lines.isHead[i]; });
+    }
+    owner = names.map(function (name, i) {
+      const st = cellState(name), r = rows[i];
+      const k = districtKey(r[nameCol]);
+      if (st) return placeState(st, k) || st;
+      // The state cannot be read. Go by the district if only one state has it,
+      // otherwise it must not pass for one of ours.
+      const only = name ? soleState(k) : null;
+      if (name && r[nameCol] && !only) r[nameCol] += ' (' + name + ')';
+      return only;
+    });
+  } else {
+    if (!g.found) return rows;
+    chooseCodeScheme(rows.map(function (r) { return r[nameCol]; }));
+    owner = rows.map(function (r) { return stateLookup(r[nameCol]); });
+    const odd = rows.map(function (r) { return r[nameCol]; }).filter(function (c) { return c === '37' || c === '38'; });
+    odd.forEach(function (c) { notes.push('Code ' + c + ' read as ' + officialName(stateLookup(c)) + ' (' + CODE_SCHEME.toUpperCase() + ' codes)'); });
+  }
+  rows.forEach(function (r, i) {
+    const k = aliasKey(r[nameCol]), st = owner[i];
+    // Names instead of codes, since the codes left out may be what told 37 from 38.
+    if (!dist && st && isNumCode(r[nameCol])) r[nameCol] = inMergedLadakh(r[nameCol]) ? 'Ladakh' : officialName(st);
+    if (dist && LEVEL === 'region' && st && REGION_NAMES.clash[k] && hasDistrict(st, k)) r[nameCol] += ' (' + officialName(st) + ')';
+  });
+  const keep = rows.filter(function (r, i) { return !owner[i] || mine.includes(owner[i]); });
+  if (keep.length < rows.length) notes.push((rows.length - keep.length) + ' row(s) for other states left out');
+  keep.stateCol = stateCol;   // settled on the whole file, before rows were left out
+  return keep;
 }
 
 
@@ -2147,18 +2799,24 @@ function remapKeys(o) {
   return out;
 }
 function sampleRows() {
-  return LEVEL === 'state' ? districtSampleRows()
-       : SAMPLE.map(function (r) { return [officialName(r[0]), r[1]]; });
+  if (byDistrict()) return districtSampleRows();
+  const rows = SAMPLE.map(function (r) { return [officialName(r[0]), r[1]]; });
+  return LEVEL === 'region' ? rows.filter(function (r) { return REGION.states.includes(stateLookup(r[0])); }) : rows;
 }
-function sampleYMap()   { return LEVEL === 'state' ? districtSampleY() : remapKeys(SAMPLE_Y); }
-function sampleCatMap() { return LEVEL === 'state' ? districtSampleCat() : remapKeys(CATEGORICAL_SAMPLE); }
+function sampleYMap()   { return byDistrict() ? districtSampleY() : remapKeys(SAMPLE_Y); }
+function sampleCatMap() { return byDistrict() ? districtSampleCat() : remapKeys(CATEGORICAL_SAMPLE); }
 function sampleAnnRows() {
+  if (LEVEL === 'region') return REGION.states.slice(0, 3).map(function (st, i) {
+    const own = (DISTRICT_ANN_SAMPLE[st] || [])[0];
+    return [byDistrict() ? (own ? own[0] : '') : officialName(st), ANNOTATIONS_SAMPLE[i][1], ANNOTATIONS_SAMPLE[i][2]];
+  }).filter(function (r) { return !byDistrict() || /^dt:/.test(canon(r[0])); });
   return LEVEL === 'state' ? (DISTRICT_ANN_SAMPLE[CUR_STATE] || [])
        : ANNOTATIONS_SAMPLE.map(function (r) { return [officialName(r[0]), r[1], r[2]]; });
 }
 
 const SAMPLE_MIN = 20, SAMPLE_MAX = 200;
-let sampleDataActive = false;
+let sampleDataActive = true;    // the figures table holds placeholders
+let sampleNotesActive = true;   // the notes table does
 
 function sampleValue(name) {
   let h = 2166136261;
@@ -2177,10 +2835,27 @@ function sampleValue(name) {
 function clearSampleFlag() {
   if (!sampleDataActive) return;
   sampleDataActive = false;
+  if (VIZ_MODE !== 'annotations') dropMap();
   syncSampleBanner();
 }
 
+function clearNotesFlag() {
+  if (!sampleNotesActive) return;
+  sampleNotesActive = false;
+  if (VIZ_MODE === 'annotations') dropMap();
+  syncSampleBanner();
+}
+
+function editOverSamples(e) {
+  const notes = this.id === 'ann-tbody';
+  if (!(notes ? sampleNotesActive : sampleDataActive)) return;
+  this.querySelectorAll(notes ? '.at' : '.v, .v2').forEach(function (x) { if (x !== e.target) x.value = ''; });
+  if (notes) clearNotesFlag(); else clearSampleFlag();
+  setStatus((notes ? 'Sample notes' : 'Sample figures') + ' cleared, so the map will show only what you enter', 'ok');
+}
+
 function syncSampleBanner() {
+  const notes = VIZ_MODE === 'annotations';
   let el = document.getElementById('sample-banner');
   if (!el) {
     const host = document.getElementById('tab-data');
@@ -2191,8 +2866,10 @@ function syncSampleBanner() {
       'background:#2a2010;border-radius:6px;font-size:10px;line-height:1.35;color:#e8c98a';
     host.insertBefore(el, host.firstChild);
   }
-  el.style.display = sampleDataActive ? '' : 'none';
-  el.innerHTML = '<b>&#9888; Sample figures.</b> These are placeholder numbers ' +
+  el.style.display = (notes ? sampleNotesActive : sampleDataActive) ? '' : 'none';
+  el.innerHTML = notes ? '<b>&#9888; Sample notes.</b> These are placeholder notes, not real ones. ' +
+    'Replace them, paste your own, or press Clear before using this map anywhere.'
+    : '<b>&#9888; Sample figures.</b> These are placeholder numbers ' +
     'so the map renders, not real data. Replace them, paste your own, or press ' +
     'Clear before using this map anywhere.';
 }
@@ -2246,7 +2923,7 @@ function buildPickerMap() {
 
   function showTip(e, st) {
     tip.textContent = stateLabel(st) + '  \u00b7  ' +
-                      ((DISTRICTS_BY_STATE[st] || []).length) + ' districts';
+                      districtCount(st) + ' districts';
     tip.style.display = 'block';
     const r = host.getBoundingClientRect();
     tip.style.left = Math.min(e.clientX - r.left + 10, r.width - tip.offsetWidth - 4) + 'px';
@@ -2260,7 +2937,7 @@ function buildPickerMap() {
     .attr('data-st', d => d.properties.NAME_1)
     .on('mousemove', (e, d) => showTip(e, d.properties.NAME_1))
     .on('mouseleave', hideTip)
-    .on('click', (e, d) => { hideTip(); enterState(d.properties.NAME_1); });
+    .on('click', (e, d) => { hideTip(); pickState(d.properties.NAME_1); });
 
   // Delhi, Goa, Chandigarh and the rest are a pixel or two wide at this size.
   // Give anything tiny a dot to aim at, drawn on top so it always wins the click.
@@ -2273,7 +2950,7 @@ function buildPickerMap() {
     .attr('cy', d => path.centroid(d)[1])
     .on('mousemove', (e, d) => showTip(e, d.properties.NAME_1))
     .on('mouseleave', hideTip)
-    .on('click', (e, d) => { hideTip(); enterState(d.properties.NAME_1); });
+    .on('click', (e, d) => { hideTip(); pickState(d.properties.NAME_1); });
 }
 
 function buildPickerIcons() {
@@ -2283,8 +2960,7 @@ function buildPickerIcons() {
     const b = document.createElement('button');
     b.type = 'button';
     b.dataset.st = st;
-    const n = (DISTRICTS_BY_STATE[st] || []).length;
-    b.title = stateLabel(st) + ', ' + n + ' districts';
+    b.title = stateLabel(st) + ', ' + districtCount(st) + ' districts';
     const ic = document.createElement('span');
     ic.className = 'ic';
     const g = stateGlyph(st);
@@ -2300,7 +2976,7 @@ function buildPickerIcons() {
     dn.className = 'dn';
     dn.textContent = stateLabel(st);
     b.appendChild(ic); b.appendChild(dn);
-    b.addEventListener('click', function () { enterState(st); });
+    b.addEventListener('click', function () { pickState(st); });
     host.appendChild(b);
   });
 }
@@ -2313,19 +2989,22 @@ function buildPicker() {
 }
 
 function syncPickerSelection() {
-  const cur = LEVEL === 'state' ? CUR_STATE : null;
+  const cur = pickerMode === 'region' ? DRAFT.states : LEVEL === 'state' ? [CUR_STATE] : [];
   // Tiles are built once and cached, so their labels have to be refreshed here
   // or a state the user renamed keeps its old name in the chooser.
   document.querySelectorAll('#picker-icons button').forEach(function (b) {
     const st = b.dataset.st, lab = stateLabel(st);
     const dn = b.querySelector('.dn');
     if (dn && dn.textContent !== lab) dn.textContent = lab;
-    b.title = lab + ', ' + ((DISTRICTS_BY_STATE[st] || []).length) + ' districts';
+    b.title = lab + ', ' + districtCount(st) + ' districts';
   });
   document.querySelectorAll('#picker-map path.pk, #picker-map circle.pkdot')
-    .forEach(el => el.classList.toggle('cur', el.getAttribute('data-st') === cur));
+    .forEach(el => el.classList.toggle('cur', cur.includes(el.getAttribute('data-st'))));
   document.querySelectorAll('#picker-icons button')
-    .forEach(b => b.classList.toggle('cur', b.dataset.st === cur));
+    .forEach(b => {
+      b.classList.toggle('cur', cur.includes(b.dataset.st));
+      b.setAttribute('aria-pressed', cur.includes(b.dataset.st));
+    });
 }
 
 
@@ -2336,6 +3015,15 @@ let userDataY = {};   // second variable, bivariate mode only
 // map shows "Kerala" if they typed "Kerala" and "Keralam" if they typed
 // "Keralam" — not a fixed DISPLAY_NAMES override the user can't see or change.
 let stateNames = {};
+// Full names people use that differ from ours. Anything else in ALIASES is a
+// code, a short form or an old name, and the map prints the full name for it.
+const PRINT_AS_TYPED = /^(keralam|nct( of)? delhi|jammu & kashmir|andaman (and|&) nicobar( islands)?|dadra (and|&) nagar haveli.*|daman and diu)$/;
+function printedName(typed) {
+  if (byDistrict()) return typed;
+  const lc = typed.toLowerCase().replace(/\s+/g, ' ');
+  const known = stateFromNumber(typed) || ALIASES[lc] || ALIASES[lc.replace(/\./g, '')];
+  return known && !PRINT_AS_TYPED.test(lc) ? officialName(stateLookup(typed) || known) : typed;
+}
 function displayName(cn, fallbackRaw) {
   return stateNames[cn] || DISPLAY_NAMES[fallbackRaw] || fallbackRaw;
 }
@@ -2370,6 +3058,15 @@ function makeLegendDraggable(lg, mode) {
 }
 let VIZ_MODE = 'univariate';  // 'univariate' | 'bivariate' | 'categorical' | 'annotations'
 let mapGenerated = false;
+let mapSeen = false;      // a map has been drawn at least once this session
+// With nothing to draw, an older map must not stay up as if it were this one.
+function dropMap() {
+  if (!mapGenerated) return;
+  d3.select('#map-svg').selectAll('*').remove();
+  document.getElementById('map-render').style.display = 'none';
+  document.getElementById('map-empty').style.display = '';
+  mapGenerated = false;
+}
 
 // ── UTILS ──────────────────────────────────────────────────────────────────
 function canon(s) {
@@ -2385,7 +3082,11 @@ function canon(s) {
       if (code) return 'dt:' + code;
     }
   }
-  if (LEVEL === 'india') {
+  if (LEVEL === 'region' && REGION.by === 'district') {
+    const code = regionDistrictCode(s);
+    if (code) return 'dt:' + code;
+  }
+  if (!byDistrict()) {
     const byNumber = stateFromNumber(s);
     if (byNumber) return byNumber;
   }
@@ -2455,10 +3156,12 @@ function cleanNumber(rawVal) {
 function areaMatcher() {
   const keys = new Set();
   geoData.features.forEach(f => { const n = geoName(f); keys.add(canon(n)); keys.add(n.toLowerCase()); });
+  const shared = LEVEL === 'region' && byDistrict() ? REGION_NAMES.clash : {};
   return s => {
     s = String(s || '').trim();
+    if (shared[aliasKey(s)]) return true;
     return !!s && (keys.has(canon(s)) || keys.has(s.toLowerCase()) ||
-                   (LEVEL === 'india' && !!ALIASES[s.toLowerCase()]));
+                   (!byDistrict() && !!ALIASES[s.toLowerCase()]));
   };
 }
 
@@ -2477,7 +3180,7 @@ function readTable(txt, kind, need) {
   const words = first.some(c => HEADING_WORDS.test(c));
   const hasHeader = !named(first) && (words || (kind === 'number'
     ? !first.some(c => cleanNumber(c))
-    : !(LEVEL === 'india' && stateFromNumber(first[0]))));
+    : !(!byDistrict() && stateFromNumber(first[0]))));
   const body = hasHeader ? rows.slice(1) : rows;
   if (hasHeader && !words) notes.push('first row read as headings (' + first.map(c => c.trim()).join(', ').slice(0, 60) + ')');
 
@@ -2486,7 +3189,8 @@ function readTable(txt, kind, need) {
   if (!hasHeader && need === 2 && delim === ',' && longest > 2) {
     // Kerala,45,000 is one number typed with a separator, not two columns.
     const grouped = /^\D{0,4}\d{1,3}(,\d{2,3})*,\d{3}(\.\d+)?$/;
-    if (kind === 'text' || body.every(r => r.length <= 2 || grouped.test(r.slice(1).map(c => c.trim()).join(',')))) width = 2;
+    const stateFirst = byDistrict() && body.every(r => stateLookup(r[0]));
+    if ((kind === 'text' && !stateFirst) || body.every(r => r.length <= 2 || grouped.test(r.slice(1).map(c => c.trim()).join(',')))) width = 2;
   }
   let joined = '', ragged = 0;
   const fixed = body.map(r => {
@@ -2515,7 +3219,7 @@ function readTable(txt, kind, need) {
     headers.forEach((h, i) => { o[h] = (r[i] || '').trim(); });
     return o;
   });
-  return { headers, rows: out, notes, doubtful: ragged > 0 || (hasHeader && !words) };
+  return { headers, rows: fitRowsToView(headers, out, notes), notes, doubtful: ragged > 0 || (hasHeader && !words) };
 }
 
 // Which column names the area, and which hold the data. Serial numbers, codes
@@ -2524,11 +3228,13 @@ function guessImportColumns(headers, rows, kind) {
   const isArea = areaMatcher();
   const some = rows.slice(0, 2000);
   let nameCol = headers[0], best = 0;
+  let most = 0;
   headers.forEach(h => {
-    const n = some.filter(r => !isNumCode(r[h]) && isArea(r[h])).length;
-    if (n > best) { best = n; nameCol = h; }
+    const hits = some.filter(r => !isNumCode(r[h]) && isArea(r[h])).map(r => r[h].toLowerCase()), n = hits.length;
+    const kinds = new Set(hits).size, lead = byDistrict() ? kinds - most || n - best : n - best || kinds - most;
+    if (lead > 0 || (n && !lead && /dist/i.test(h) && !/dist/i.test(nameCol))) { best = n; most = kinds; nameCol = h; }
   });
-  if (!best && LEVEL === 'india') {
+  if (!best && !byDistrict()) {
     const allCodes = h => some.every(r => !r[h] || stateFromNumber(r[h])) && some.some(r => r[h]);
     const byWord = headers.find(h => /state|code|gst|lgd|\but\b/i.test(h) && allCodes(h));
     const serial = /^\s*s(l|r)?\.?\s*(no|$)|serial/i.test(headers[0]);
@@ -2540,7 +3246,8 @@ function guessImportColumns(headers, rows, kind) {
     const v = some.filter(r => r[h]);
     return v.filter(r => cleanNumber(r[h])).length > v.length * 0.5;
   };
-  const wanted = rest.filter(h => !SKIP_COLUMN.test(h) && (kind === 'text' || numeric(h)));
+  const stCol = byDistrict() ? rows.stateCol || stateColumn(headers, rows, nameCol) : null;
+  const wanted = rest.filter(h => h !== stCol && !SKIP_COLUMN.test(headingWords(h)) && (kind === 'text' || numeric(h)));
   const others = rest.filter(h => !wanted.includes(h));
   return { nameCol, found: best > 0, wanted, valueCols: wanted.concat(others) };
 }
@@ -2567,22 +3274,28 @@ function showImportBox(headingId) {
 // Says why nothing matched when the names plainly belong to the other level.
 function unmatchedHint(names) {
   if (!names.length) return '';
-  if (LEVEL === 'state') {
-    const isState = n => !!stateFromNumber(n) || !!ALIASES[n.toLowerCase()] ||
-      STATE_LIST.some(s => s.toLowerCase() === n.toLowerCase());
-    if (names.filter(isState).length > names.length / 2)
-      return 'These are states, but this map shows the districts of ' + stateLabel(CUR_STATE) + '. Click "Back to India" first.';
-    return '';
-  }
+  const most = test => names.filter(test).length > names.length / 2;
+  const isState = n => !!stateLookup(n);
   const isDistrict = n => Object.keys(ALIAS_ACTIVE).some(st => ALIAS_ACTIVE[st][aliasKey(n)]);
-  if (names.filter(isDistrict).length > names.length / 2)
-    return 'These look like districts. Click "District-wise map" and open their state first.';
-  return '';
+  if (LEVEL === 'region') {
+    const dist = byDistrict(), shared = dist ? names.filter(n => REGION_NAMES.clash[aliasKey(n)]) : [];
+    if (shared.length)
+      return shared[0] + ' is in more than one state here. Write it as "' + shared[0] +
+        ' (state name)", or include a State column in your data.';
+    if (dist && most(isState)) return 'These are states. Click "Region" and choose Show by: States.';
+    if (!dist && !most(isState) && most(isDistrict)) return 'These look like districts. Click "Region" and choose Show by: Districts.';
+    return most(dist ? isDistrict : isState) ? 'These are outside ' + REGION.name + '. Click "Region" to add their state.' : '';
+  }
+  if (LEVEL === 'state') {
+    return most(isState) ? 'These are states, but this map shows the districts of ' + stateLabel(CUR_STATE) +
+      '. Click "State-wise map" first.' : '';
+  }
+  return most(isDistrict) ? 'These look like districts. Click "District-wise map" and open their state first.' : '';
 }
 
 // The line under the table: how many matched, and which did not.
 function matchInfoHTML(matched, total, unmatched, typed, cnCounts) {
-  let h = `${matched} of ${total} ${LEVEL === 'state' ? 'districts' : 'states'} matched`;
+  let h = `${matched} of ${total} ${areaPlural()} matched`;
   const warn = t => { h += `<br><span style="color:#e0a840">&#9888; ${escapeHTML(t)}</span>`; };
   if (unmatched.length) {
     warn('Not on this map: ' + unmatched.slice(0, 6).join(', ') +
@@ -2590,7 +3303,7 @@ function matchInfoHTML(matched, total, unmatched, typed, cnCounts) {
     const hint = unmatchedHint(unmatched);
     if (hint) warn(hint);
   }
-  if (LEVEL === 'india') ['37', '38'].forEach(c => {
+  if (!byDistrict()) ['37', '38'].forEach(c => {
     if (!typed.includes(c)) return;
     const other = CODE_SCHEME === 'gst' ? 'lgd' : 'gst';
     warn(`Code ${c} read as ${NUM_37_38[CODE_SCHEME][c]} (${CODE_SCHEME.toUpperCase()} codes). ` +
@@ -3509,6 +4222,13 @@ function renderMap() {
       .attr('stroke-width', C.borderWidth)
       .attr('stroke-linejoin', 'round');
   }
+  if (mesh.states) bg.append('path')
+    .attr('class', 'border-state')
+    .attr('d', path(mesh.states))
+    .attr('fill', 'none')
+    .attr('stroke', C.borderColor)
+    .attr('stroke-width', Math.max(1.6, C.borderWidth * 3))
+    .attr('stroke-linejoin', 'round');
   bg.append('path')
     .attr('class', 'border-outer')
     .attr('d', path(mesh.exterior))
@@ -3521,6 +4241,8 @@ function renderMap() {
     ? (document.getElementById('bi-chk-show-x')?.checked || document.getElementById('bi-chk-show-y')?.checked)
     : C.showVal;
   if (VIZ_MODE!=='annotations' && (C.showName||showsAnyValue)) drawLabels(svg, proj, path, W, H, scale);
+  if (LEVEL==='region' && byDistrict() && VIZ_MODE!=='annotations' && !C.showName && !showsAnyValue
+      && document.getElementById('chk-rg-names').checked) drawStateNames(svg, path, W);
   if (VIZ_MODE==='annotations') {
     renderAnnotationBoxes(svg, proj, path);
     if (AC.colorMode==='categorical') renderAnnCategoryLegend(svg, W, H, LEGEND_H, annCatOrder);
@@ -3555,7 +4277,7 @@ function renderMap() {
   drawTitleOverlay(svg, W, title, sub, TOP, landTopY);
 
   document.getElementById('legend-area').innerHTML='';
-  mapGenerated=true;
+  mapGenerated=true; mapSeen=true;
 }
 
 // Shared by renderMap() and updateTitles() so title placement never drifts between
@@ -3588,6 +4310,32 @@ function drawTitleOverlay(svg, W, title, sub, TOP, landTopY) {
       .attr('paint-order','stroke').attr('stroke','#ffffff').attr('stroke-width',2.5).attr('stroke-linejoin','round')
       .text(sub);
   }
+}
+
+// State names over a district map. Biggest state first, so a small one such as
+// Delhi moves aside for its neighbour and not the other way round.
+function drawStateNames(svg, path, W) {
+  const g = svg.append('g').attr('class', 'state-names').style('pointer-events', 'none');
+  const placer = new LabelPlacer(), sz = 12, lh = sz * 1.15;
+  INDIA_GEO.features.filter(f => REGION.states.includes(f.properties.NAME_1)).map(f => {
+    let part = f;
+    if (f.geometry.type === 'MultiPolygon') {
+      const parts = f.geometry.coordinates.map(c => ({ type:'Feature', geometry:{ type:'Polygon', coordinates:c } }));
+      part = parts.reduce((a, b) => path.area(b) > path.area(a) ? b : a);
+    }
+    return { name: officialName(f.properties.NAME_1), at: path.centroid(part), area: path.area(part) };
+  }).sort((a, b) => b.area - a.area).forEach(s => {
+    const lines = wrapName(s.name, 16);
+    const w = Math.max(...lines.map(l => l.length)) * sz * 0.6, h = lines.length * lh;
+    const x = Math.max(3, Math.min(s.at[0] - w / 2, W - w - 3));
+    const box = placer.fit(x, w, s.at[1] - h / 2, h);
+    lines.forEach((l, i) => g.append('text')
+      .attr('x', box.x + w / 2).attr('y', box.y + (i + 0.8) * lh)
+      .attr('text-anchor', 'middle').attr('font-size', sz).attr('font-weight', '700')
+      .attr('font-family', "'Segoe UI',sans-serif").attr('fill', '#1a1a2e')
+      .attr('paint-order', 'stroke').attr('stroke', '#ffffff').attr('stroke-width', 3.5).attr('stroke-linejoin', 'round')
+      .text(l));
+  });
 }
 
 // ── LABEL COLLISION DETECTOR ────────────────────────────────────────────────
@@ -3638,7 +4386,7 @@ function drawLabels(svg,proj,path,W,H,scale) {
     const valMissing = VIZ_MODE==='categorical' ? (val===null||val==='') : (val===null||isNaN(val));
     const valYMissing = valY===null||isNaN(valY);
     if (valMissing && valYMissing) return;
-    const abbr=ABBR[canon(name)]||ABBR[name]||name.split(' ').map(w=>w[0]).join('');
+    const abbr=ABBR[canon(name)]||ABBR[name]||name.replace(/ \(.+\)$/,'').split(' ').map(w=>w[0]).join('');
     const dispName = displayName(canon(name), name);
     const dn=C.useAbbr ? abbr : dispName;
     const dv=dispVal(feat);
@@ -4027,9 +4775,9 @@ function setValueColumnMode(isCategorical) {
 function dupeWarningHTML(cnCounts, stateNames) {
   const dupes = Object.entries(cnCounts).filter(([,n]) => n>1);
   if (!dupes.length) return '';
-  const label = dupes.map(([cn,n]) => `${stateNames[cn]||cn} (×${n})`).join(', ');
+  const label = dupes.map(([cn,n]) => `${displayName(cn, cn)} (×${n})`).join(', ');
   const plural = dupes.length>1 ? 's have' : ' has';
-  return `<br><span style="color:#e0a840">&#9888; ${dupes.length} ${LEVEL === 'state' ? 'district' : 'state'}${plural} multiple rows — only the last is used: ${escapeHTML(label)}. Aggregate duplicates before pasting.</span>`;
+  return `<br><span style="color:#e0a840">&#9888; ${dupes.length} ${byDistrict() ? 'district' : 'state'}${plural} multiple rows — only the last is used: ${escapeHTML(label)}. Aggregate duplicates before pasting.</span>`;
 }
 function compileData() {
   userData={};
@@ -4052,7 +4800,7 @@ function compileData() {
     const cn=canon(s);
     cnCounts[cn]=(cnCounts[cn]||0)+1;
     // A number code is an input shortcut, the map should still print the name.
-    if (LEVEL !== 'india' || !stateFromNumber(s)) stateNames[cn]=s;
+    stateNames[cn]=printedName(s);
     // Categorical stores the typed category text as-is (a state's "value" is
     // a name like "Rice", not a number) — every other mode parses it numeric.
     userData[cn] = VIZ_MODE==='categorical' ? (v || null) : (v===''?null:parseFloat(v.replace(/,/g,'')));
@@ -4162,7 +4910,8 @@ function resetAnnotationsToSample() {
   annotationOffsets = {};
   annotationColorOverrides = {};
   annRefreshLeaderPanel();
-  sampleDataActive = true;
+  sampleNotesActive = true;
+  syncSampleBanner();
   setStatus('Reset annotations to sample data','ok');
 }
 
@@ -4209,7 +4958,7 @@ function compileAnnotations() {
     const cn=canon(s);
     cnCounts[cn]=(cnCounts[cn]||0)+1;
     // A number code is an input shortcut, the map should still print the name.
-    if (LEVEL !== 'india' || !stateFromNumber(s)) stateNames[cn]=s;
+    stateNames[cn]=printedName(s);
     annotations[cn]=t;
     annotationGroups[cn]=grp||null;
     if (dot) {
@@ -4599,21 +5348,23 @@ function pushUndoSnapshot() {
   undoSnapshot = snapshotTableState();
   // Tag it, or undoing at India level pastes a state's district rows back onto
   // the India map, where not one of them can match.
-  undoSnapshot.level = LEVEL;
-  undoSnapshot.state = CUR_STATE;
+  undoSnapshot.level = levelKey();
+  undoSnapshot.sample = sampleDataActive;
   const b=document.getElementById('btn-undo'); if (b) b.disabled = false;
 }
 function applyTableState(snap) {
   document.getElementById('tbody').innerHTML='';
   snap.rows.forEach(r=>addRow(r.state, r.val, r.val2||''));
+  sampleDataActive = !!snap.sample;
+  syncSampleBanner();
   Object.keys(LEADERS).forEach(k=>delete LEADERS[k]);
   Object.assign(LEADERS, snap.leaders||{});
   leaderLoadState();
-  if (mapGenerated) doGenerate();
+  if (mapSeen) doGenerate();
 }
 function undoLastChange() {
   if (!undoSnapshot) return;
-  if (undoSnapshot.level !== LEVEL || undoSnapshot.state !== CUR_STATE) {
+  if (undoSnapshot.level !== levelKey()) {
     undoSnapshot = null;
     document.getElementById('btn-undo').disabled = true;
     setStatus('Nothing to undo at this level', 'warn');
@@ -4625,8 +5376,8 @@ function undoLastChange() {
   applyTableState(snap);
   setStatus('Undone','ok');
 }
-function resetToSample() {
-  pushUndoSnapshot();
+function resetToSample(auto) {
+  if (auto !== true) pushUndoSnapshot();
   document.getElementById('tbody').innerHTML='';
   const bivariate = VIZ_MODE==='bivariate';
   const categorical = VIZ_MODE==='categorical';
@@ -4636,14 +5387,32 @@ function resetToSample() {
   Object.keys(LEADERS).forEach(k=>delete LEADERS[k]);
   // Resetting inside a state must go back to that state's auto label layout,
   // not to India's curated one, or every district label piles up at 0,0.
-  Object.assign(LEADERS, LEVEL === 'state'
-    ? autoLeadersFor(CUR_STATE)
-    : JSON.parse(JSON.stringify(LEADERS_DEFAULT)));
+  Object.assign(LEADERS, defaultLeaders());
   sampleDataActive = true;
+  syncSampleBanner();
   Object.keys(MODE_OVERRIDE).forEach(k=>delete MODE_OVERRIDE[k]);
   leaderLoadState();
-  if (mapGenerated) doGenerate();
+  if (mapSeen) doGenerate();
   setStatus('Reset to sample data','ok');
+}
+
+const PARKED = {};   // level -> { number: rows, text: rows } put aside by a change of map type
+function figureKind(mode) { return mode === 'categorical' ? 'text' : 'number'; }
+function fillTable(rows) {
+  document.getElementById('tbody').innerHTML = '';
+  rows.forEach(function (r) { addRow(r.state, r.val, r.val2 || ''); });
+}
+// Put this table's own rows in place of the other kind. Without any, the names
+// stay and the values are left blank, never filled with samples.
+function hasParked(kind) { return !!(PARKED[levelKey()] || {})[kind]; }
+function swapFigures(from, to, rows, wasSample) {
+  const key = levelKey(), p = PARKED[key] = PARKED[key] || {};
+  if (!wasSample && hasValues(rows)) p[from] = rows; else delete p[from];
+  const back = p[to];
+  delete p[to];
+  fillTable(back || rows.map(function (r) { return { state: r.state, val: '' }; }));
+  sampleDataActive = false;
+  return !!back;
 }
 
 // Switching into Bivariate should not require an extra "Reset to Sample"
@@ -4653,7 +5422,7 @@ function resetToSample() {
 // Univariate work. If the table is completely empty, seed both columns.
 function autoFillBivariateYIfNeeded() {
   const rows = document.querySelectorAll('#tbody tr');
-  if (!rows.length) { resetToSample(); return; }
+  if (!rows.length) { resetToSample(true); return; }
   const allYEmpty = [...rows].every(tr => {
     const v2 = tr.querySelector('.v2');
     return !v2 || v2.value.trim()==='' || v2.value.trim()==='0';
@@ -4672,7 +5441,7 @@ function autoFillBivariateYIfNeeded() {
     if (!lastBiColX) lastBiColX='Sample Metric A';
     if (!lastBiColY) lastBiColY='Sample Metric B';
     setStatus('Filled Value Y with sample data so the grid has something to show — edit it, or upload your own CSV, anytime.','ok');
-    if (mapGenerated) doGenerate();
+    if (mapSeen) doGenerate();
   }
 }
 
@@ -4682,7 +5451,7 @@ function autoFillBivariateYIfNeeded() {
 // still looks like a plain number, swap in real category text automatically.
 function autoFillCategoricalIfNeeded() {
   const rows = document.querySelectorAll('#tbody tr');
-  if (!rows.length) { resetToSample(); return; }
+  if (!rows.length) { resetToSample(true); return; }
   const allLooksNumeric = [...rows].every(tr => {
     const v = tr.querySelector('.v');
     const val = v ? v.value.trim() : '';
@@ -4700,7 +5469,7 @@ function autoFillCategoricalIfNeeded() {
   });
   if (filled) {
     setStatus('Filled Category with sample data so the map has something to show — edit it, or upload your own CSV, anytime.','ok');
-    if (mapGenerated) doGenerate();
+    if (mapSeen) doGenerate();
   }
 }
 // The reverse of the two functions above: leaving Categorical mode with
@@ -4724,7 +5493,7 @@ function restoreNumericSampleIfCorrupted() {
     vEl.value = match ? match[1] : '';
   });
   setStatus('Replaced leftover category text with sample numbers for this mode — edit or upload your own anytime.','ok');
-  if (mapGenerated) doGenerate();
+  if (mapSeen) doGenerate();
 }
 
 // ── SAVE / LOAD PROJECT ──────────────────────────────────────────────────
@@ -4736,7 +5505,7 @@ const PROJECT_CONTROL_IDS = [
   'inp-title','inp-subtitle','inp-source','inp-note','sel-title-pos','rng-tpad',
   'inp-mw','inp-mh',
   'inp-pre','inp-suf','sel-dec','chk-thou','sel-group',
-  'chk-sn','chk-sv','chk-ab',
+  'chk-sn','chk-sv','chk-ab','chk-rg-names',
   'chk-ll','clr-ll','rng-lt',
   'chk-lbg','clr-lbg','rng-lbo','clr-lbb','rng-lbw','rng-radius',
   'rng-ens','rng-evs','rng-ins','rng-ivs','chk-aic','clr-ic','clr-iv','rng-io',
@@ -4776,6 +5545,9 @@ function exportProject() {
     level: LEVEL,
     stateName: CUR_STATE,
     edition: CUR_EDITION,
+    region: REGION,
+    sample: { figures: sampleDataActive, notes: sampleNotesActive },
+    parked: PARKED[levelKey()] || null,
     indiaEdition: INDIA_EDITION,
     leaders: LEADERS,
     modeOverride: MODE_OVERRIDE,
@@ -4819,6 +5591,13 @@ function exportProject() {
   a.download=title+'.json';
   a.click(); URL.revokeObjectURL(a.href);
 }
+function looksLikeSamples() {
+  const rows = snapshotTableState().rows.filter(function (r) { return r.val; });
+  const want = {};
+  if (VIZ_MODE === 'categorical') { const m = sampleCatMap(); Object.keys(m).forEach(function (k) { want[canon(k)] = m[k]; }); }
+  else sampleRows().forEach(function (r) { want[canon(r[0])] = r[1]; });
+  return rows.length > 2 && rows.every(function (r) { return String(want[canon(r.state)]) === r.val; });
+}
 function importProject(data) {
   if (!data || !Array.isArray(data.rows)) { setStatus('Not a valid project file','err'); return; }
 
@@ -4827,9 +5606,12 @@ function importProject(data) {
   // have no level field and are treated as India-level, which is what they were.
   // The India edition decides which states exist, so it has to be in place
   // before anything tries to resolve a state name against them.
+  leaveCrowdedLabels();
+  forgetImports();
+  stashStores();      // the map being left keeps its own work
   applyIndiaEdition(data.indiaEdition || 'current');
   resetPicker();
-  applyLevelForImport(data.level || 'india', data.stateName || null, data.edition || null);
+  applyLevelForImport(data.level || 'india', data.stateName || null, data.edition || null, data.region || null);
 
   // Restore viz type next — addRow()/table visibility below depend on VIZ_MODE.
   const targetMode = data.vizMode || 'univariate';
@@ -4941,8 +5723,24 @@ function importProject(data) {
   buildGrids(); // refresh which swatch shows as selected
 
   leaderLoadState();
+  // The project replaces what was on this map, including anything put aside.
+  delete PARKED[levelKey()]; delete CARRIED[levelKey()];
+  ['number', 'text'].forEach(kind => {
+    const list = data.parked && data.parked[kind];
+    if (kind === figureKind(VIZ_MODE) || !Array.isArray(list)) return;
+    (PARKED[levelKey()] = PARKED[levelKey()] || {})[kind] =
+      list.map(r => ({ state: String((r && r.state) || ''), val: String((r && r.val) || ''), val2: String((r && r.val2) || '') }));
+  });
+  const texts = snapshotNotes().filter(r => r.text);
+  sampleDataActive = data.sample ? !!data.sample.figures : looksLikeSamples();
+  sampleNotesActive = data.sample ? !!data.sample.notes
+    : texts.length > 0 && texts.every(r => ANNOTATIONS_SAMPLE.some(a => a[1] === r.text));
+  syncSampleBanner();
   doGenerate();
-  setStatus('Project loaded','ok');
+  if (!mapGenerated) return;
+  if (data.level === 'region' && LEVEL !== 'region')
+    setStatus('This project is a region map, which needs DeshDash v3, so its rows are shown on the India map','warn');
+  else setStatus('Project loaded','ok');
 }
 
 // ── UI ────────────────────────────────────────────────────────────────────
@@ -5054,19 +5852,20 @@ function doGenerate() {
   readCfg();
   if (VIZ_MODE==='annotations') {
     const r=compileAnnotations();
-    if (r.withText===0) { setStatus('No annotation text — add notes to generate map','warn'); return; }
+    if (r.withText===0) { dropMap(); setStatus('No annotation text — add notes to generate map','warn'); return; }
     renderMap();
-    setStatus(`Map generated — ${r.withText} ${LEVEL==="state"?"districts":"states"} annotated (${r.matched} matched)`,'ok');
+    setStatus(`Map generated — ${r.withText} ${areaPlural()} annotated (${r.matched} matched)`,'ok');
     nothingMatched(r);
     return;
   }
   const r=compileData();
   if (r.withVals===0) {
     const msg = VIZ_MODE==='categorical' ? 'No categories — add category text to generate map' : 'No numeric values — add values to generate map';
+    dropMap();
     setStatus(msg,'warn'); return;
   }
   renderMap();
-  setStatus(`Map generated — ${r.withVals} ${LEVEL==="state"?"districts":"states"} with data (${r.matched} matched)`,'ok');
+  setStatus(`Map generated — ${r.withVals} ${areaPlural()} with data (${r.matched} matched)`,'ok');
   nothingMatched(r);
   checkEditionMismatch();
   } catch(e) {
@@ -5081,7 +5880,7 @@ let liveRenderTimer = null;
 function liveRender() {
   // Debounced so slider/color-picker drags (many rapid 'input' events) don't
   // trigger a full re-render on every tick — only after motion settles.
-  if (!mapGenerated) return;  // nothing on screen yet; user must click Generate first
+  if (!mapSeen) return;  // nothing drawn yet; user must click Generate first
   clearTimeout(liveRenderTimer);
   liveRenderTimer = setTimeout(doGenerate, 120);
 }
@@ -5173,9 +5972,15 @@ function init() {
 
   // Viz type selector (Univariate / Bivariate / Categorical / Annotations)
   document.querySelectorAll('.viztype-btn').forEach(b=>b.addEventListener('click',()=>{
+    if (b.dataset.viztype === VIZ_MODE) return;
     document.querySelectorAll('.viztype-btn').forEach(x=>x.classList.remove('active'));
     b.classList.add('active');
+    const kindWas = figureKind(VIZ_MODE), rowsWas = snapshotTableState().rows;
     VIZ_MODE = b.dataset.viztype;
+    const kindNow = figureKind(VIZ_MODE), wasSample = sampleDataActive;
+    const swap = kindWas !== kindNow && (hasParked(kindNow) || (!wasSample && rowsWas.length > 0));
+    let figuresNote = '';
+    if (kindWas !== kindNow) { undoSnapshot = null; document.getElementById('btn-undo').disabled = true; }
     applyTheme(VIZ_MODE);
     // Switching viz type is switching apps in effect — always land back on
     // Data, not whichever Style/Labels/Export tab happened to be open before.
@@ -5190,10 +5995,23 @@ function init() {
     // including into Annotations (which doesn't use this table but would
     // still silently wipe it in passing) — so this has to guard every
     // non-Categorical target, not just the two that render from #tbody.
-    if (VIZ_MODE!=='categorical') restoreNumericSampleIfCorrupted();
-    setValueColumnMode(VIZ_MODE==='categorical');
-    if (VIZ_MODE==='bivariate') autoFillBivariateYIfNeeded();
-    if (VIZ_MODE==='categorical') autoFillCategoricalIfNeeded();
+    if (swap) {
+      setValueColumnMode(kindNow==='text');
+      figuresNote = swapFigures(kindWas, kindNow, rowsWas, wasSample)
+        ? 'Your earlier ' + (kindNow==='text' ? 'categories' : 'figures') + ' are back'
+        : kindNow==='text' ? 'Type a category for each row. Your figures are kept for the other map types'
+        : VIZ_MODE==='annotations' ? '' : 'Type a figure for each row. Your categories are kept for the Categorical map';
+    } else {
+      const fillable = sampleDataActive || !document.querySelector('#tbody tr');
+      if (VIZ_MODE!=='categorical' && fillable) restoreNumericSampleIfCorrupted();
+      setValueColumnMode(VIZ_MODE==='categorical');
+      if (VIZ_MODE==='categorical' && fillable) autoFillCategoricalIfNeeded();
+    }
+    if (VIZ_MODE==='bivariate') {
+      if (sampleDataActive || !document.querySelector('#tbody tr')) autoFillBivariateYIfNeeded();
+      else if (!snapshotTableState().rows.some(r=>r.val2)) figuresNote = 'Add the second figure for each row in Value Y';
+    }
+    syncSampleBanner();
     const muiY=document.getElementById('multi-map-ui-y'), lblV=document.getElementById('lbl-value-col');
     if (muiY) muiY.style.display = (VIZ_MODE==='bivariate' && typeof multiHeaders!=='undefined' && multiHeaders.length) ? '' : 'none';
     if (lblV) lblV.textContent = VIZ_MODE==='bivariate' ? 'Value column (X — first variable)' : (VIZ_MODE==='categorical' ? 'Category column' : 'Value column');
@@ -5202,7 +6020,9 @@ function init() {
     updateViztypeNotice();
     // Same convention as every other control: only auto-refresh if a map is
     // already on screen; otherwise the user still has to click Generate first.
-    liveRender();
+    if (figuresNote && mapSeen) { doGenerate(); }
+    else liveRender();
+    if (figuresNote) setStatus(figuresNote, /back$/.test(figuresNote) ? 'ok' : 'warn');
   }));
 
   // Tabs
@@ -5300,7 +6120,7 @@ function init() {
   }
   function annTakeTable(txt, alwaysAsk) {
     const t=readTable(txt,'text',2);
-    if (!t || !t.rows.length) { setStatus('No rows found, each line needs a name and a note','warn'); return 'failed'; }
+    if (!t || !t.rows.length) { setStatus(t && t.notes.some(n=>/other states/.test(n)) ? 'Nothing loaded, every row is for a state that is not on this map' : 'No rows found, each line needs a name and a note','warn'); return 'failed'; }
     if (t.headers.length<2) { setStatus('Only one column found, each line needs a name and a note','warn'); return 'failed'; }
     if (t.rows.length>MAX_IMPORT_ROWS) { setStatus(`${t.rows.length} rows found, DeshDash needs one row per area`,'warn'); return 'failed'; }
     annMultiHeaders=t.headers; annMultiRows=t.rows;
@@ -5315,7 +6135,7 @@ function init() {
       return 'choose';
     }
     const n=annLoadMultiColumnData();
-    clearSampleFlag();
+    clearNotesFlag();
     annShowPanel('tbl'); annRefreshLeaderPanel();
     setStatus([`${n} rows loaded — click Generate Map`].concat(t.notes).join('. '), t.doubtful?'warn':'ok');
     return 'loaded';
@@ -5342,7 +6162,7 @@ function init() {
   }
   document.getElementById('btn-ann-multi-load').addEventListener('click',()=>{
     annLoadChosen();
-    if (mapGenerated) doGenerate();
+    if (mapSeen) doGenerate();
   });
 
   resetAnnotationsToSample();  // seed with generic placeholder rows on load
@@ -5366,6 +6186,17 @@ function init() {
   // ── Paste and Upload share one path: read, guess the columns, and only ask
   // which to use when there is a real choice (Upload always asks). ──
   let multiHeaders=[], multiRows=[], multiPending=false, lastPasted='', badValues=0;
+  forgetImports = () => {
+    const had = multiPending || annMultiPending;
+    // Pasted text already used on the map being left goes, text not used yet stays.
+    const box=document.getElementById('csv-txt'), annBox=document.getElementById('ann-csv-txt');
+    if (box.value===lastPasted && !/^0 of /.test(document.getElementById('match-info').textContent)) box.value='';
+    if (annBox.value===annLastPasted) annBox.value='';
+    multiHeaders=[]; multiRows=[]; multiPending=false; lastPasted='';
+    annMultiHeaders=[]; annMultiRows=[]; annMultiPending=false; annLastPasted='';
+    ['multi-map-ui','multi-map-ui-y','ann-multi-map-ui'].forEach(id=>{ document.getElementById(id).style.display='none'; });
+    return had;
+  };
   const importKind = () => VIZ_MODE==='categorical' ? 'text' : 'number';
 
   function showDataPanel(which) {
@@ -5397,7 +6228,7 @@ function init() {
   function takeTable(txt, alwaysAsk) {
     const need = VIZ_MODE==='bivariate' ? 3 : 2, kind=importKind();
     const t=readTable(txt, kind, need);
-    if (!t || !t.rows.length) { setStatus('No rows found, each line needs a name and a value','warn'); return 'failed'; }
+    if (!t || !t.rows.length) { setStatus(t && t.notes.some(n=>/other states/.test(n)) ? 'Nothing loaded, every row is for a state that is not on this map' : 'No rows found, each line needs a name and a value','warn'); return 'failed'; }
     if (t.headers.length<need) { setStatus(`Only ${t.headers.length} column(s) found, this map type needs ${need}`,'warn'); return 'failed'; }
     if (t.rows.length>MAX_IMPORT_ROWS) { setStatus(`${t.rows.length} rows found. DeshDash needs one row per state or district, so total them up first`,'warn'); return 'failed'; }
     multiHeaders=t.headers; multiRows=t.rows;
@@ -5456,11 +6287,10 @@ function init() {
     let note='';
     if (open(ann?'ann-csv-panel':'csv-panel') && txt.trim() && txt!==(ann?annLastPasted:lastPasted)) {
       if ((ann?annTakePaste():takePaste())!=='loaded') return;
-      clearSampleFlag();
+      if (ann) clearNotesFlag(); else clearSampleFlag();
       if (statusEl.classList.contains('warn')) note=statusEl.textContent.replace(/^.*?click Generate Map(\. )?/,'');
     } else if (open(ann?'ann-multi-panel':'multi-panel') && (ann?annMultiPending:multiPending)) {
-      if (ann) annLoadChosen(); else loadChosen();
-      clearSampleFlag();
+      if (ann) { annLoadChosen(); clearNotesFlag(); } else { loadChosen(); clearSampleFlag(); }
       if (badValues && !ann) note=badNote()[0];
     }
     doGenerate();
@@ -5484,14 +6314,14 @@ function init() {
     pushUndoSnapshot();
     const n=loadMultiColumnData();
     setStatus(n ? `Switched to "${document.getElementById('sel-value-col').value}" — ${n} rows loaded` : 'No matching rows found','ok');
-    if (mapGenerated) doGenerate();
+    if (mapSeen) doGenerate();
   });
   document.getElementById('sel-value-col-y').addEventListener('change',()=>{
     if (!multiRows.length) return;
     pushUndoSnapshot();
     const n=loadMultiColumnData();
     setStatus(n ? `Switched Y to "${document.getElementById('sel-value-col-y').value}" — ${n} rows loaded` : 'No matching rows found','ok');
-    if (mapGenerated) doGenerate();
+    if (mapSeen) doGenerate();
   });
 
   // Titles
@@ -5597,7 +6427,7 @@ function init() {
   document.getElementById('clr-takeaway-border').addEventListener('input',liveRender);
 
   // Labels tab (live)
-  ['chk-sn','chk-sv','chk-ab','chk-ll','chk-lbg'].forEach(id=>document.getElementById(id).addEventListener('change',liveRender));
+  ['chk-sn','chk-sv','chk-ab','chk-rg-names','chk-ll','chk-lbg'].forEach(id=>document.getElementById(id).addEventListener('change',liveRender));
   document.getElementById('chk-aic').addEventListener('change',e=>{
     C.autoInColor=e.target.checked;
     document.getElementById('manual-label-color').style.display=C.autoInColor?'none':'';
@@ -5646,12 +6476,12 @@ function init() {
       off.dy=parseFloat(document.getElementById('inp-dy').value)||0;
       off.noLine=document.getElementById('chk-noline').checked||undefined;
       if(!off.noLine) delete off.noLine;
-      if (mapGenerated) doGenerate();
+      if (mapSeen) doGenerate();
     }
     function applyMode() {
       const k=sel.value, mode=document.getElementById('sel-label-mode').value;
       if (mode==='auto') delete MODE_OVERRIDE[k]; else MODE_OVERRIDE[k]=mode;
-      if (mapGenerated) doGenerate();
+      if (mapSeen) doGenerate();
     }
 
     sel.addEventListener('change', leaderLoadState);
@@ -5699,7 +6529,7 @@ function init() {
   wireAccessibility();
   // Changing the grouping should redraw like every other format control.
   const grp = document.getElementById('sel-group');
-  if (grp) grp.addEventListener('change', function () { if (mapGenerated) doGenerate(); });
+  if (grp) grp.addEventListener('change', function () { if (mapSeen) doGenerate(); });
 }
 
 init();
@@ -5899,8 +6729,8 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
       <li><b>Upload CSV</b> — upload a file with any number of columns; you then pick which column holds the state or district name and which column(s) hold your data. Useful when your source file has extra columns you don't need.</li>
     </ul>
     <h3>Name matching</h3>
-    <p>DeshDash recognises full state/UT names (<code>Maharashtra</code>), letter codes (<code>MH</code>, <code>WB</code>, <code>OR</code>, <code>TS</code>...), 2-digit state codes (<code>27</code>, <code>09</code>), and several old/alternate spellings (<code>Orissa</code>&rarr;Odisha, <code>Uttaranchal</code>&rarr;Uttarakhand, etc.). The green/red dot next to each row tells you if that row matched a real state. Whatever you actually type is what shows on the map — e.g. type "Kerala" and it shows "Kerala"; type "Keralam" and it shows "Keralam". Matching still works either way. The exception is a number code, where the map prints the state's name.</p>
-    <p>Number codes 1 to 36 mean the same state in the GST and LGD lists. 37 and 38 differ. DeshDash reads 37 as Andhra Pradesh and 38 as Ladakh, as GST does, unless your list also contains 28, which marks it as an LGD list where 37 is Ladakh and 38 is Dadra and Nagar Haveli and Daman and Diu. The line under the table says which reading was used. State codes work on the India map only, not inside a state.</p>
+    <p>DeshDash recognises full state/UT names (<code>Maharashtra</code>), letter codes (<code>MH</code>, <code>WB</code>, <code>OR</code>, <code>TS</code>...), 2-digit state codes (<code>27</code>, <code>09</code>), and several old/alternate spellings (<code>Orissa</code> for Odisha, <code>Pondicherry</code> for Puducherry). The green/red dot next to each row tells you if that row matched a real state. Codes and old names are only for entering data. The map always prints the full present-day name, so <code>UP</code> or <code>09</code> shows as "Uttar Pradesh". If you type a full name of your own choice, such as "Keralam", the map shows that. To print short forms on the map, tick <i>Abbreviate name</i> in the Labels tab.</p>
+    <p>Number codes 1 to 36 mean the same state in the GST and LGD lists. 37 and 38 differ. DeshDash reads 37 as Andhra Pradesh and 38 as Ladakh, as GST does, unless your list also contains 28, which marks it as an LGD list where 37 is Ladakh and 38 is Dadra and Nagar Haveli and Daman and Diu. The line under the table says which reading was used. Where the map shows districts, state codes are read only in a State column. If your file covers the whole country, rows for other states are left out and the status line says how many.</p>
     <p>Inside a state, district names work the same way and go further. Every spelling a district has ever officially carried is recognised, so Aurangabad, Osmanabad and Tuticorin all land on the districts now called Chhatrapati Sambhajinagar, Dharashiv and Thoothukudi. Genuine typos are not guessed at. A row that does not match gets a red dot, and the status line after Generate tells you how many rows matched.</p>
 
     <h3>One row per area, aggregate first</h3>
@@ -5958,7 +6788,7 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
       <div class="feat-card"><b>4 modes, 1 tool</b><span>Univariate, Bivariate, Categorical, and Annotations all share one map, one workflow, and one project file — switch anytime without starting over.</span></div>
       <div class="feat-card"><b>Map vs. tooltip separation</b><span>What's drawn permanently on the map and what shows on hover are controlled independently, in every mode — decluttering never costs you information.</span></div>
       <div class="feat-card"><b>Three data-entry paths</b><span>Type into a table, paste CSV straight from Excel, or upload a file with column mapping — consistently available in every mode.</span></div>
-      <div class="feat-card"><b>Smart name matching</b><span>Full state names, letter codes, 2-digit state codes and historical aliases (Orissa, Uttaranchal, Pondicherry...) all resolve, and for districts every spelling a district has ever officially carried. Your own typed spelling is what actually appears on the map.</span></div>
+      <div class="feat-card"><b>Smart name matching</b><span>Full state names, letter codes, 2-digit state codes and old names (Orissa, Pondicherry) all resolve, and for districts every spelling a district has ever officially carried. The map prints the full state name even if you typed a code.</span></div>
       <div class="feat-card"><b>Everything is draggable</b><span>Legend, takeaway box, every label, every annotation note — click and drag directly on the map; the underlying position fields update to match.</span></div>
       <div class="feat-card"><b>Per-area overrides</b><span>Force any individual state's or district's label to external/inline/hidden, nudge its position with dx/dy, or (Annotations) override its fill and border color — without touching the map-wide defaults.</span></div>
       <div class="feat-card"><b>Full project save/load</b><span>One JSON file captures data, every style setting, and every dragged position for all four modes — reopen it later and pick up exactly where you left off.</span></div>
@@ -6222,7 +7052,7 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
     <h2>Troubleshooting / FAQ</h2>
     <dl class="faq">
       <dt>A state or district isn't matching (red dot / greyed out on the map)</dt>
-      <dd>Check the spelling against the area's actual name, or for states use a letter code or 2-digit state code. Old names work, Orissa and Uttaranchal for states, and for districts every spelling that has ever been official, Aurangabad, Tuticorin, Bombay and so on. Genuine typos are not guessed at. Fix the text in the name column. The names that did not match are listed under the table.</dd>
+      <dd>Check the spelling against the area's actual name, or for states use a letter code or 2-digit state code. Old names work, such as Orissa for Odisha, and for districts every spelling that has ever been official, Aurangabad, Tuticorin, Bombay and so on. Genuine typos are not guessed at, except small ones in a State column beside your districts. Fix the text in the name column. The names that did not match are listed under the table.</dd>
 
       <dt>None of my rows match</dt>
       <dd>Usually the data is for the other level, states pasted while a state's districts are open, or districts pasted on the India map. The status line says so when it can tell. Go to the right map and paste again.</dd>
@@ -6249,7 +7079,7 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
       <dd>Click <i>Reset to preset default</i> in Style tab &rarr; Bivariate Grid &amp; Colors, or re-pick a palette preset — hand-edited corner colors stay as "Custom" until you do.</dd>
 
       <dt>I switched modes and my data changed</dt>
-      <dd>Univariate, Bivariate, and Categorical share one underlying data table (since they're all "one row per state"). Switching between them adapts that table's format automatically, but if you had unrelated data in there from a different mode, re-check it after switching. Annotations has its own separate table, untouched by the others.</dd>
+      <dd>Univariate and Bivariate share one table of figures. Categorical keeps its own table, so your figures are put aside while you work on categories and come back when you return. Annotations has its own table too. DeshDash never fills your own data with samples: an amber banner appears whenever the values on the map are placeholders.</dd>
     </dl>
 
     <h2>Export formats explained</h2>
@@ -6272,7 +7102,7 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
 
 </main>
 
-<footer>DeshDash Version 2.1, 17 December 2026.<br>Covers the Univariate, Categorical, Annotations and Bivariate modes at state and district level, with editions where more than one reading is defensible.<br>Feedback and suggestions are welcome at <a href="mailto:anilrini@gmail.com?subject=DeshDash%20feedback">anilrini@gmail.com</a>.</footer>
+<footer>DeshDash Version 2.1.1, 17 December 2026.<br>Covers the Univariate, Categorical, Annotations and Bivariate modes at state and district level, with editions where more than one reading is defensible.<br>Feedback and suggestions are welcome at <a href="mailto:anilrini@gmail.com?subject=DeshDash%20feedback">anilrini@gmail.com</a>.</footer>
 
 <script>
 document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => {
@@ -6318,23 +7148,22 @@ document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', (
   const picker = document.getElementById('state-picker');
   document.querySelectorAll('.lvl-pill').forEach(function (p) {
     p.addEventListener('click', function () {
-      if (p.dataset.lvl === 'india') {
-        pickerArmed = false;
+      // Region and One state only open their chooser. Nothing changes until a
+      // choice is made there, and switchLevel() closes it again.
+      // A second click on the same button closes it with nothing changed.
+      if (p.dataset.lvl !== 'india' && pickerMode !== p.dataset.lvl) { openChooser(p.dataset.lvl); return; }
+      if (pickerMode) {
+        const closing = pickerMode === p.dataset.lvl;
+        pickerMode = null;
         picker.style.display = 'none';
-        exitToIndia();
-        syncLevelUI();
-        return;
+        if (closing) { syncLevelUI(); return; }
       }
-      pickerArmed = true;
-      // The district pill only opens the chooser. The level does not actually
-      // change until a state is picked, and switchLevel() collapses this again.
-      buildPicker();          // the map needs to be visible to measure, so build here
-      syncPickerSelection();
-      picker.style.display = 'block';
+      pickerMode = null;
+      picker.style.display = 'none';
+      exitToIndia();
       syncLevelUI();
     });
   });
-
   document.querySelectorAll('.pk-tab').forEach(function (t) {
     t.addEventListener('click', function () {
       document.querySelectorAll('.pk-tab').forEach(x => x.classList.remove('active'));
@@ -6344,7 +7173,9 @@ document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', (
       document.getElementById('picker-icons').style.display = map ? 'none' : 'grid';
     });
   });
-  document.getElementById('btn-level-back').addEventListener('click', exitToIndia);
+  document.getElementById('btn-level-back').addEventListener('click', function () {
+    if (LEVEL === 'state' && RETURN_REGION) openRegion(RETURN_REGION); else exitToIndia();
+  });
   document.getElementById('crumb-india').addEventListener('click', exitToIndia);
 
   // Click a state on the India map to drill into its districts. Delegated so
@@ -6357,7 +7188,7 @@ document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', (
     downAt = [e.clientX, e.clientY];
   });
   if (svg) svg.addEventListener('click', function (e) {
-    if (LEVEL !== 'india') return;
+    if (byDistrict()) return;
     if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) return;
     let t = e.target;
     if (!t || !t.classList || !t.classList.contains('sp')) {
@@ -6377,12 +7208,12 @@ document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', (
   // this only fires on a real edit, not on seeding.
   ['tbody', 'ann-tbody'].forEach(function (id) {
     const el = document.getElementById(id);
-    if (el) el.addEventListener('input', clearSampleFlag);
+    if (el) el.addEventListener('input', editOverSamples);
   });
   ['btn-clr', 'btn-multi-load', 'btn-ann-clr', 'btn-ann-multi-load']
     .forEach(function (id) {
       const b = document.getElementById(id);
-      if (b) b.addEventListener('click', clearSampleFlag);
+      if (b) b.addEventListener('click', /ann/.test(id) ? clearNotesFlag : clearSampleFlag);
     });
 
   const edSel = document.getElementById('sel-edition');
