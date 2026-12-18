@@ -212,7 +212,7 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
       <li><b>Editions.</b> A few places have more than one defensible answer, and for those an <b>Edition</b> dropdown appears in the panel. Rajasthan can be shown with its current 41 districts or the 50 it had in 2023 to 2024. Odisha can use its familiar names or the ones notified in June 2026, Kataka for Cuttack and so on. The India map itself can show Ladakh separately or Jammu and Kashmir including Ladakh. Everywhere else there is one edition and no dropdown.</li>
       <li><b>The edition writes itself into Note</b> so it prints with the map. Edit or delete that text freely. Once you have typed your own note the app stops touching it.</li>
       <li><b>If your data fits the other edition better</b>, the status bar says so after Generate and tells you which one to switch to. Loading 2023 Rajasthan data onto the 41-district edition, for instance, warns that nine rows fit the 50-district one.</li>
-      <li><b>A freshly opened state comes pre-filled.</b> Every district is listed with a placeholder number so the map draws at once, and an amber banner says so. Type over them, paste your own, or press Clear. The banner goes away the moment the figures stop being placeholders.</li>
+      <li><b>A freshly opened state comes pre-filled.</b> Every district is listed with a placeholder number so the map draws at once, and an amber banner says so. Type your own figure in any row and the other placeholders are cleared, so a made-up number can never sit beside a real one. You can also paste or upload your own, or press Clear.</li>
       <li><b>Jammu and Kashmir including Ladakh</b> is more than a change to the India map. In that reading, opening Jammu and Kashmir shows all 24 districts, Leh and Kargil included, and Ladakh drops out of the state list until you switch back.</li>
       <li><b>Borders.</b> The Border width slider sets the lines between areas. The outer edge of whatever you are mapping, India or a single state, is drawn 1.6 times thicker so it reads as an edge.</li>
       <li><b>Digit grouping.</b> Numbers group the Indian way by default, 1,23,45,678. The Style tab has a switch for international grouping, 12,345,678.</li>
@@ -346,7 +346,7 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
 
     <h3>Data tab</h3>
     <table class="ctl wide">
-      <tr><td>State Data table</td><td>State/UT + <b>Value X</b> + <b>Value Y</b> columns (the table gains the second column automatically in this mode). Same +Row/All States/Clear/Undo/Reset to Sample buttons as Univariate. If you arrive here with no Y data yet, sample Y numbers auto-fill so the map isn't blank — replace them with your own.</td></tr>
+      <tr><td>State Data table</td><td>State/UT + <b>Value X</b> + <b>Value Y</b> columns (the table gains the second column automatically in this mode). Same +Row/All States/Clear/Undo/Reset to Sample buttons as Univariate. If the table holds your own figures, they stay as Value X and Value Y starts blank for you to fill. Sample Y numbers appear only beside sample figures.</td></tr>
       <tr><td>Paste CSV</td><td>3-column paste: <code>State,X,Y</code>. Header row auto-detected. In comma-separated text, put numbers that contain commas in quotes, <code>"1,25,000"</code>. Pasting from Excel needs no quotes.</td></tr>
       <tr><td>Upload CSV</td><td>Pick <b>State/UT column</b>, <b>Value column (X — first variable)</b>, and <b>Value column (Y — second variable)</b> from three dropdowns.</td></tr>
       <tr><td>Value Format</td><td>Two independent named blocks since X and Y are usually different units: <b>Value X</b> (name field, e.g. "Literacy", plus its own Prefix/Suffix/Decimal places) and <b>Value Y</b> (e.g. "GSDP Growth", same set of fields). <b>Label separator</b> controls how X and Y join when both are shown on the map: New line (stacked), <code>/</code>, <code>,</code>, or <code>|</code>. Thousands separator and Digit grouping are shared.</td></tr>
@@ -390,7 +390,7 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
 
     <h3>Data tab</h3>
     <table class="ctl wide">
-      <tr><td>State Data table</td><td>State/UT + a free-text <b>Category</b> column (not numeric) — type the category name directly for each state. Same +Row/All States/Clear/Undo/Reset to Sample buttons as Univariate. If you switch into this mode with leftover numbers in the column, generic sample category text auto-fills so nothing breaks — replace it with your real categories.</td></tr>
+      <tr><td>State Data table</td><td>State/UT + a free-text <b>Category</b> column (not numeric) — type the category name directly for each state. Same +Row/All States/Clear/Undo/Reset to Sample buttons as Univariate. If you switch into this mode with your own figures in the table, they are put aside and the Category column starts blank. They come back when you return. Sample categories appear only when the table held samples.</td></tr>
       <tr><td>Paste CSV</td><td><code>State,Category text</code> pairs. Header-row detection checks whether the first column matches a real state name (not whether the value column is numeric, since category text never is).</td></tr>
       <tr><td>Upload CSV</td><td>Pick <b>State/UT column</b> and <b>Category column</b>.</td></tr>
       <tr><td>Value Format</td><td>Hidden in this mode — prefix/suffix/decimals/thousands-separator don't apply to text.</td></tr>
@@ -551,7 +551,7 @@ footer { text-align: center; padding: 20px; font-size: 11px; color: #8991a3; }
 
 </main>
 
-<footer>DeshDash Version 2.1.1, 17 December 2026.<br>Covers the Univariate, Categorical, Annotations and Bivariate modes at state and district level, with editions where more than one reading is defensible.<br>Feedback and suggestions are welcome at <a href="mailto:anilrini@gmail.com?subject=DeshDash%20feedback">anilrini@gmail.com</a>.</footer>
+<footer>DeshDash Version 2.1.2, 17 December 2026.<br>Covers the Univariate, Categorical, Annotations and Bivariate modes at state and district level, with editions where more than one reading is defensible.<br>Feedback and suggestions are welcome at <a href="mailto:anilrini@gmail.com?subject=DeshDash%20feedback">anilrini@gmail.com</a>.</footer>
 
 <script>
 document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => {
